@@ -254,6 +254,15 @@ export function moveWorkout(id, step) {
   savePlan();
 }
 
+// Nova ordem dos treinos ativos (arrastar as pílulas). Ids desconhecidos são
+// ignorados; os que faltarem na lista (e os arquivados) vão para o fim, na ordem de antes.
+export function setWorkoutOrder(ids) {
+  const order = ids.filter((id, i) => days.includes(id) && ids.indexOf(id) === i);
+  const rest = days.filter(id => !order.includes(id));
+  days.splice(0, days.length, ...order, ...rest);
+  savePlan();
+}
+
 export function setsFor(day, exercise) {
   const n = workoutData[day] && workoutData[day].sets[exercise];
   return Number.isInteger(n) && n > 0 ? n : SETS_PER_EXERCISE;

@@ -226,22 +226,6 @@
         </section>
 
         <section class="settings-card">
-            <h3>Corrigir Data de um Treino</h3>
-            <p>Se um treino feito perto da meia-noite ficou salvo no dia errado, mova os registros dele para a data correta.</p>
-            <div class="input-row settings-row">
-                <div class="input-group">
-                    <label for="fixDaySelect">Treino</label>
-                    <select id="fixDaySelect" class="settings-field"></select>
-                </div>
-            </div>
-            <div class="input-row settings-row">
-                <div class="input-group"><label for="fixFromDate">Data atual</label><input type="date" id="fixFromDate" class="settings-field mono"></div>
-                <div class="input-group"><label for="fixToDate">Data correta</label><input type="date" id="fixToDate" class="settings-field mono"></div>
-            </div>
-            <button id="fixDateBtn" class="save-btn settings-btn">Corrigir Data</button>
-        </section>
-
-        <section class="settings-card">
             <h3>App</h3>
             <div class="version-row">
                 <span>Versão instalada</span>
@@ -319,7 +303,18 @@
     <p id="appDialogText"></p>
     <input type="text" id="appDialogInput" class="plan-input app-dialog-input" autocomplete="off" hidden>
     <button type="button" class="save-btn" id="appDialogOk">OK</button>
+    <button type="button" class="save-btn secondary-btn app-dialog-alt" id="appDialogAlt" hidden></button>
     <button type="button" class="set-edit-link app-dialog-cancel" id="appDialogCancel">Cancelar</button>
+  </div>
+</div>
+
+<div class="info-modal" id="templatesModal">
+  <div class="info-modal-content templates-content" role="dialog" aria-modal="true" aria-labelledby="templatesTitle">
+    <h3 id="templatesTitle">Treinos prontos</h3>
+    <p class="plan-intro">Marque um ou mais. Cada um vira um bloco de treinos, somado aos que você já tem. Depois dá para mudar tudo.</p>
+    <div id="templatesList"></div>
+    <button type="button" class="save-btn templates-create" id="templatesCreate" disabled>Escolha um ou mais</button>
+    <button type="button" class="set-edit-link" id="closeTemplates">Cancelar</button>
   </div>
 </div>
 

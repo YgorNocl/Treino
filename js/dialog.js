@@ -8,6 +8,10 @@ const textEl = document.getElementById('appDialogText');
 const inputEl = document.getElementById('appDialogInput');
 const okBtn = document.getElementById('appDialogOk');
 const cancelBtn = document.getElementById('appDialogCancel');
+const altBtn = document.getElementById('appDialogAlt');
+
+// Devolvido quando a pessoa toca no botão extra (altLabel) em vez de OK/Cancelar.
+export const DIALOG_ALT = Symbol('alt');
 
 let resolveCurrent = null;
 
@@ -19,7 +23,7 @@ function finish(value) {
   resolve(value);
 }
 
-function open({ title, text = '', okLabel, cancelLabel = null, danger = false, input = null }) {
+function open({ title, text = '', okLabel, cancelLabel = null, danger = false, input = null, altLabel = null }) {
   if (resolveCurrent) finish(input ? null : false);
   titleEl.innerText = title;
   textEl.innerText = text;
@@ -28,6 +32,8 @@ function open({ title, text = '', okLabel, cancelLabel = null, danger = false, i
   okBtn.classList.toggle('danger', danger);
   cancelBtn.hidden = !cancelLabel;
   if (cancelLabel) cancelBtn.innerText = cancelLabel;
+  altBtn.hidden = !altLabel;
+  if (altLabel) altBtn.innerText = altLabel;
   inputEl.hidden = !input;
   if (input) {
     inputEl.value = '';
@@ -47,12 +53,14 @@ export function alertDialog({ title, text, okLabel = 'Entendi' }) {
 }
 
 // Resolve com o texto digitado (sem espaços nas pontas) ou null se cancelar.
-export function promptDialog({ title, text, placeholder, confirmLabel = 'Continuar' }) {
-  return open({ title, text, okLabel: confirmLabel, cancelLabel: 'Cancelar', input: { placeholder } });
+// Com altLabel aparece um terceiro botão, que resolve com DIALOG_ALT.
+export function promptDialog({ title, text, placeholder, confirmLabel = 'Continuar', altLabel = null }) {
+  return open({ title, text, okLabel: confirmLabel, cancelLabel: 'Cancelar', input: { placeholder }, altLabel });
 }
 
 okBtn.addEventListener('click', () => finish(inputEl.hidden ? true : inputEl.value.trim() || null));
 cancelBtn.addEventListener('click', () => finish(inputEl.hidden ? false : null));
+altBtn.addEventListener('click', () => finish(DIALOG_ALT));
 inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') okBtn.click(); });
 modal.addEventListener('click', (e) => { if (e.target === modal) cancelBtn.hidden ? okBtn.click() : cancelBtn.click(); });
 // Fechada por fora (botão "voltar" do celular / Esc): conta como cancelar.

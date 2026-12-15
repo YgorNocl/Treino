@@ -1,5 +1,5 @@
-import { syncId, setSyncId, fetchCloudBackup, snapshotLocalData, MEDIA_BASE, db, workoutData, days, activeDays, setsFor, exercisesEverIn, savePlan, addCustomExercise, MUSCLE_CATEGORIES, VOLUME_GROUP, MAX_SETS, exerciseType, createWorkout, updateWorkout, deleteWorkout, moveWorkout, WORKOUT_COLORS, formatSyncCode, normalizeSyncCode } from './data.js';
-import { CATALOG_GROUPS, EXERCISE_TYPES } from './catalog.js';
+import { syncId, setSyncId, fetchCloudBackup, snapshotLocalData, MEDIA_BASE, db, workoutData, days, activeDays, setsFor, exercisesEverIn, savePlan, addCustomExercise, MUSCLE_CATEGORIES, VOLUME_GROUP, MAX_SETS, exerciseType, createWorkout, updateWorkout, deleteWorkout, moveWorkout, setWorkoutOrder, WORKOUT_COLORS, formatSyncCode, normalizeSyncCode } from './data.js';
+import { CATALOG_GROUPS, EXERCISE_TYPES, MUSCLE_PARTS, ONE_HAND } from './catalog.js';
 import { TEMPLATES } from './templates.js';
 import { MODULES, moduleOn, setModule } from './modules.js';
 import { fmtSeconds } from './calisthenics-data.js';
@@ -13,7 +13,7 @@ import { monthCalendarHtml, monthNavHtml, calendarLegendHtml, calendarStatsHtml,
 import { musclesHtml, bodyMapHtml, regionLevels } from './body-map.js';
 import { buildSummaryImage } from './share-card.js';
 import { openSetEditor } from './set-editor.js';
-import { confirmDialog, alertDialog, promptDialog } from './dialog.js';
+import { confirmDialog, alertDialog, promptDialog, DIALOG_ALT } from './dialog.js';
 import { initBackNav } from './back-nav.js';
 import { showSummaryModal, longDateLabel, shareOrDownload } from './summary.js';
 import { setAwake } from './wake-lock.js';
@@ -939,6 +939,23 @@ function addToPlan(day, exercise) {
   plan.retired = plan.retired.filter(ex => ex !== exercise);
 }
 
+// Pergunta e apaga (arquiva se tiver histórico). Quem chama aplica a mudança na tela.
+async function confirmDeleteWorkout(day) {
+  const hasHistory = workoutHasHistory(day);
+  const ok = await confirmDialog({
+    title: `Apagar o treino ${dayLabel(day)}?`,
+    text: hasHistory
+      ? 'Ele sai da lista de treinos. Os dias já treinados continuam no calendário e nas estatísticas.'
+      : 'Ele sai da lista de treinos. Não dá para desfazer.',
+    confirmLabel: 'Apagar treino',
+    danger: true
+  });
+  if (!ok) return false;
+  deleteWorkout(day, hasHistory);
+  if (currentDay === day) selectDay(null);
+  return true;
+}
+
 // Tem algum registro desse treino? (decide se apagar arquiva ou remove de vez)
 function workoutHasHistory(day) {
   if (getAllTimeCompletedDays().some(c => c.day === day)) return true;
@@ -967,22 +984,75 @@ function templatesHtml() {
     </button>`).join('')}</div>`;
 }
 
-function applyTemplate(id) {
-  const template = TEMPLATES.find(t => t.id === id);
-  if (!template) return null;
-  const ids = template.workouts.map(w => createWorkout(w.name, w.exercises, w.sets || {}));
+// Cria os treinos de um ou mais modelos, um modelo depois do outro (somam aos
+// que já existem). Devolve o id do primeiro treino criado.
+function applyTemplates(templateIds) {
+  const workouts = templateIds.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean).flatMap(t => t.workouts);
+  if (!workouts.length) return null;
+  const ids = workouts.map(w => createWorkout(w.name, w.exercises, w.sets || {}));
   trySync();
-  showToast(ids.length > 1 ? 'Treinos criados' : 'Treino criado', `${template.workouts.map(w => w.name).join(', ')}. Dá para mudar tudo em Meus Treinos.`);
+  showToast(ids.length > 1 ? 'Treinos criados' : 'Treino criado', `${workouts.map(w => w.name).join(', ')}. Dá para mudar tudo em Meus Treinos.`);
   return ids[0];
 }
+const applyTemplate = id => applyTemplates([id]);
 
-async function newWorkoutFlow() {
-  const name = await promptDialog({
+// Nome do treino novo, com atalho para os modelos prontos (DIALOG_ALT abre a lista).
+function askWorkoutName() {
+  return promptDialog({
     title: 'Novo treino',
     text: 'Dê um nome ao treino. Depois você escolhe os exercícios.',
     placeholder: 'Ex: Peito e Tríceps',
-    confirmLabel: 'Criar treino'
+    confirmLabel: 'Criar treino',
+    altLabel: 'Ver treinos prontos'
   });
+}
+
+// Lista de treinos prontos: dá para marcar mais de um e criar todos juntos.
+function openTemplates() {
+  document.getElementById('templatesList').innerHTML = templatesHtml();
+  updateTemplatesCreate();
+  document.getElementById('templatesModal').classList.add('visible');
+}
+
+function updateTemplatesCreate() {
+  const n = document.querySelectorAll('#templatesList .template-card.selected').length;
+  const btn = document.getElementById('templatesCreate');
+  btn.disabled = n === 0;
+  btn.textContent = n > 1 ? `Criar os ${n} treinos prontos` : n ? 'Criar treino pronto' : 'Escolha um ou mais';
+}
+
+function bindTemplates() {
+  const modal = document.getElementById('templatesModal');
+  document.getElementById('closeTemplates').addEventListener('click', () => modal.classList.remove('visible'));
+  modal.addEventListener('click', e => {
+    if (e.target === modal) { modal.classList.remove('visible'); return; }
+    const card = e.target.closest('[data-template]');
+    if (card) {
+      card.classList.toggle('selected');
+      card.setAttribute('aria-pressed', String(card.classList.contains('selected')));
+      updateTemplatesCreate();
+      return;
+    }
+    if (!e.target.closest('#templatesCreate')) return;
+    const chosen = [...modal.querySelectorAll('.template-card.selected')].map(c => c.dataset.template);
+    const first = applyTemplates(chosen);
+    modal.classList.remove('visible');
+    if (!first) return;
+    if (document.getElementById('planModal').classList.contains('visible')) {
+      planEditDay = first;
+      if (!currentDay) selectDay(first);
+      applyPlanChange();
+      return;
+    }
+    selectDay(first);
+    setGymView('lift');
+    refreshGymScreen();
+  });
+}
+
+async function newWorkoutFlow() {
+  const name = await askWorkoutName();
+  if (name === DIALOG_ALT) { openTemplates(); return; }
   if (!name) return;
   const id = createWorkout(name);
   trySync();
@@ -1070,9 +1140,6 @@ function renderPlanEditor() {
       <label class="plan-label" for="planNewType">Como registrar</label>
       <select id="planNewType" class="plan-input">${typeOptions}</select>
       <button type="button" id="planNewBtn" class="save-btn plan-btn">${planSwap ? `Criar e trocar por ${planSwap}` : `Criar e adicionar ao ${dayLabel(day)}`}</button>
-      <h3>Modelos prontos</h3>
-      <p class="plan-intro">Cria os treinos do modelo, além dos que você já tem.</p>
-      ${templatesHtml()}
     </div>`;
   revealActiveTab(content.querySelector('.plan-tabs'));
 }
@@ -1108,7 +1175,8 @@ function bindPlanEditor() {
     const tab = e.target.closest('[data-plan-day]');
     if (tab) { planEditDay = tab.dataset.planDay; planSwap = null; renderPlanEditor(); return; }
     if (e.target.closest('[data-plan-new]')) {
-      const name = await promptDialog({ title: 'Novo treino', text: 'Dê um nome ao treino.', placeholder: 'Ex: Peito e Tríceps', confirmLabel: 'Criar treino' });
+      const name = await askWorkoutName();
+      if (name === DIALOG_ALT) { openTemplates(); return; }
       if (!name) return;
       planEditDay = createWorkout(name);
       if (!currentDay) selectDay(planEditDay);
@@ -1140,18 +1208,7 @@ function bindPlanEditor() {
     const move = e.target.closest('[data-plan-move]');
     if (move && !move.disabled) { moveWorkout(day, Number(move.dataset.planMove)); applyPlanChange(); return; }
     if (e.target.closest('[data-plan-delete]')) {
-      const hasHistory = workoutHasHistory(day);
-      const ok = await confirmDialog({
-        title: `Apagar o treino ${plan.name}?`,
-        text: hasHistory
-          ? 'Ele sai da lista de treinos. Os dias já treinados continuam no calendário e nas estatísticas.'
-          : 'Ele sai da lista de treinos. Não dá para desfazer.',
-        confirmLabel: 'Apagar treino',
-        danger: true
-      });
-      if (!ok) return;
-      deleteWorkout(day, hasHistory);
-      if (currentDay === day) selectDay(null);
+      if (!(await confirmDeleteWorkout(day))) return;
       planEditDay = null;
       applyPlanChange();
       return;
@@ -1362,8 +1419,9 @@ function init() {
   bindTopMenu();
   bindCalendarModal();
   bindDayDetailModal();
-  bindDateFixTool();
   bindPlanEditor();
+  bindTemplates();
+  enablePillDrag(daySelectorsContainer);
   bindExerciseConfig();
   initBackNav();
   initVersionInfo();
@@ -1442,6 +1500,102 @@ function hasUnsavedInput() {
   return weightChanged || (r !== '' && r !== savedR);
 }
 
+// Arrastar as pílulas para mudar a ordem dos treinos. Começa com um toque longo
+// (a fileira continua rolando com o toque normal); depois de levantar o dedo a
+// nova ordem é salva. justDropped engole o clique que vem junto com o soltar.
+const PILL_HOLD_MS = 400;
+const pillDrag = { timer: null, btn: null, ghost: null, startX: 0, startY: 0, active: false, overTrash: false, justDropped: false };
+
+function enablePillDrag(row) {
+  // Lixeira: aparece embaixo da tela enquanto arrasta; soltar nela apaga o treino.
+  const trash = document.createElement('div');
+  trash.className = 'pill-trash';
+  trash.setAttribute('aria-hidden', 'true');
+  trash.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg><span>Solte aqui para apagar</span>';
+  document.body.appendChild(trash);
+  const moveGhost = (x, y) => {
+    if (pillDrag.ghost) pillDrag.ghost.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(1.08)`;
+  };
+  const reset = () => {
+    clearTimeout(pillDrag.timer);
+    if (pillDrag.btn) pillDrag.btn.classList.remove('dragging');
+    if (pillDrag.ghost) pillDrag.ghost.remove();
+    row.classList.remove('reordering');
+    trash.classList.remove('visible', 'hover');
+    Object.assign(pillDrag, { timer: null, btn: null, ghost: null, active: false, overTrash: false });
+  };
+  row.addEventListener('pointerdown', e => {
+    const btn = e.target.closest('.tab-btn[data-day]');
+    if (!btn || e.button > 0) return;
+    reset();
+    Object.assign(pillDrag, { btn, startX: e.clientX, startY: e.clientY });
+    pillDrag.timer = setTimeout(() => {
+      pillDrag.active = true;
+      btn.classList.add('dragging');
+      row.classList.add('reordering');
+      pillDrag.ghost = btn.cloneNode(true);
+      pillDrag.ghost.classList.add('pill-ghost');
+      pillDrag.ghost.removeAttribute('data-day');
+      document.body.appendChild(pillDrag.ghost);
+      moveGhost(pillDrag.startX, pillDrag.startY);
+      trash.classList.add('visible');
+      if (e.pointerType === 'mouse') row.setPointerCapture(e.pointerId);
+      if (navigator.vibrate) navigator.vibrate(15);
+    }, PILL_HOLD_MS);
+  });
+  row.addEventListener('pointermove', e => {
+    if (!pillDrag.btn) return;
+    if (!pillDrag.active) {
+      // Mexeu antes do toque longo: é rolagem, não arraste.
+      if (Math.hypot(e.clientX - pillDrag.startX, e.clientY - pillDrag.startY) > 8) reset();
+      return;
+    }
+    moveGhost(e.clientX, e.clientY);
+    const t = trash.getBoundingClientRect();
+    pillDrag.overTrash = e.clientX >= t.left && e.clientX <= t.right && e.clientY >= t.top - 20 && e.clientY <= t.bottom;
+    trash.classList.toggle('hover', pillDrag.overTrash);
+    const box = row.getBoundingClientRect();
+    // Longe da fileira (indo para a lixeira) não reordena.
+    if (pillDrag.overTrash || e.clientY > box.bottom + 40 || e.clientY < box.top - 40) return;
+    if (e.clientX < box.left + 32) row.scrollLeft -= 10;
+    else if (e.clientX > box.right - 32) row.scrollLeft += 10;
+    // Passou do meio da vizinha: troca de lugar com ela.
+    for (const other of row.querySelectorAll('.tab-btn[data-day]')) {
+      if (other === pillDrag.btn) continue;
+      const r = other.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right) continue;
+      const before = e.clientX < r.left + r.width / 2;
+      row.insertBefore(pillDrag.btn, before ? other : other.nextSibling);
+      break;
+    }
+  });
+  // Com o arraste ativo, o dedo não pode rolar a fileira.
+  row.addEventListener('touchmove', e => { if (pillDrag.active) e.preventDefault(); }, { passive: false });
+  row.addEventListener('contextmenu', e => { if (pillDrag.btn) e.preventDefault(); });
+  const finish = () => {
+    if (!pillDrag.active) { reset(); return; }
+    const order = [...row.querySelectorAll('.tab-btn[data-day]')].map(b => b.dataset.day);
+    const dropDay = pillDrag.overTrash ? pillDrag.btn.dataset.day : null;
+    reset();
+    pillDrag.justDropped = true;
+    setTimeout(() => { pillDrag.justDropped = false; }, 50);
+    if (dropDay) {
+      renderDaySelectors();
+      confirmDeleteWorkout(dropDay).then(ok => { if (ok) applyPlanChange(); });
+      return;
+    }
+    if (order.join() !== activeDays().join()) {
+      setWorkoutOrder(order);
+      trySync();
+    }
+    renderDaySelectors();
+    revealActiveTab(row);
+  };
+  row.addEventListener('pointerup', finish);
+  document.addEventListener('pointerup', e => { if (pillDrag.active && !row.contains(e.target)) finish(); });
+  row.addEventListener('pointercancel', () => { if (pillDrag.active) finish(); else reset(); });
+}
+
 function renderDaySelectors() {
   daySelectorsContainer.innerHTML = '';
   // Fileira rolável: com muitos treinos os botões não espremem.
@@ -1455,8 +1609,11 @@ function renderDaySelectors() {
     btn.style.setProperty('--tab-color', getDayColor(day));
     btn.innerHTML = `<span class="tab-dot" style="background:${getDayColor(day)}"></span>`;
     btn.append(dayLabel(day));
+    btn.dataset.day = day;
     btn.onclick = async () => {
-      if (day === currentDay && gymView === 'lift') return;
+      if (pillDrag.justDropped) return;
+      // Tocar de novo no treino escolhido abre a edição dele.
+      if (day === currentDay && gymView === 'lift') { openPlanEditor(day); return; }
       if (gymView === 'lift' && hasUnsavedInput() && !(await confirmDialog({
         title: `Trocar para ${dayLabel(day)}?`,
         text: 'A carga/reps que você digitou ainda não foi registrada e vai se perder.',
@@ -2758,7 +2915,7 @@ function renderEvolutionContent(exercise) {
 let catalogState = { pickFor: null, onPick: null, group: 'Todos', multi: false, selected: [], onConfigure: null };
 
 function openCatalog({ pickFor = null, title = 'Catálogo', onPick = null, multi = false, onConfigure = null } = {}) {
-  catalogState = { pickFor, onPick, group: 'Todos', multi, selected: [], onConfigure };
+  catalogState = { pickFor, onPick, group: 'Todos', part: null, multi, selected: [], onConfigure };
   document.getElementById('catalogTitle').textContent = title;
   renderCatalogTab();
   catalogModal.classList.add('visible');
@@ -2774,7 +2931,7 @@ function renderCatalogTab() {
   const grouped = {};
   Object.keys(db).forEach(ex => { (grouped[catalogGroupOf(ex)] = grouped[catalogGroupOf(ex)] || []).push(ex); });
   const groups = [...CATALOG_GROUPS, 'Meus', ...Object.keys(grouped)].filter((g, i, all) => grouped[g] && all.indexOf(g) === i);
-  const chips = ['Todos', ...groups].map(g => `<button type="button" class="catalog-chip ${g === catalogState.group ? 'active' : ''}" data-catalog-group="${g}">${g === 'Meus' ? 'Criados por você' : g}</button>`).join('');
+  const chips = ['Todos', ...groups, ONE_HAND.id].map(g => `<button type="button" class="catalog-chip ${g === catalogState.group ? 'active' : ''}" data-catalog-group="${g}">${g === 'Meus' ? 'Criados por você' : g === ONE_HAND.id ? ONE_HAND.name : g}</button>`).join('');
   const chevron = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>';
   const itemHtml = ex => {
     const tag = TYPE_TAG[exerciseType(ex)];
@@ -2800,7 +2957,14 @@ function renderCatalogTab() {
       <input type="text" id="catalogSearchInput" class="catalog-search-input" placeholder="Buscar exercício..." autocomplete="off">
     </div>
     <nav class="catalog-chips" aria-label="Grupos">${chips}</nav>
+    <nav class="catalog-chips catalog-parts" aria-label="Partes do músculo" hidden>${Object.entries(MUSCLE_PARTS).map(([g, parts]) => parts.map(p =>
+      `<button type="button" class="catalog-chip part-chip" data-part-group="${g}" data-catalog-part="${p.id}" aria-pressed="false">${p.name}</button>`).join('')).join('')}</nav>
     <div id="catalogList">
+      ${[...Object.values(MUSCLE_PARTS).flat(), ONE_HAND].map(p => `<div class="catalog-category catalog-part" data-part="${p.id}">
+        <div class="catalog-cat-title">${p === ONE_HAND ? 'Para quem treina com uma mão só' : `Melhores para ${p.name}`}</div>
+        <p class="catalog-part-tip">${p.tip}</p>
+        <div class="catalog-grid">${p.ex.filter(ex => db[ex]).map(itemHtml).join('')}</div>
+      </div>`).join('')}
       ${groups.map(g => `<div class="catalog-category" data-cat="${g}">
         <div class="catalog-cat-title">${g === 'Meus' ? 'Criados por você' : g}</div>
         <div class="catalog-grid">${grouped[g].map(itemHtml).join('')}</div>
@@ -2816,8 +2980,21 @@ function filterCatalog() {
   const input = document.getElementById('catalogSearchInput');
   const term = searchKey(input ? input.value.trim() : '');
   let anyVisible = false;
+  const { group } = catalogState;
+  const part = catalogState.part || (group === ONE_HAND.id ? ONE_HAND.id : null);
+  // Partes só do grupo escolhido; com uma parte escolhida, só a lista dela.
+  const partsNav = catalogModalContent.querySelector('.catalog-parts');
+  let anyPart = false;
+  partsNav.querySelectorAll('[data-catalog-part]').forEach(chip => {
+    chip.hidden = chip.dataset.partGroup !== group;
+    if (!chip.hidden) anyPart = true;
+    chip.classList.toggle('active', chip.dataset.catalogPart === part);
+    chip.setAttribute('aria-pressed', String(chip.dataset.catalogPart === part));
+  });
+  partsNav.hidden = !anyPart;
   catalogModalContent.querySelectorAll('.catalog-category').forEach(catEl => {
-    const groupOk = catalogState.group === 'Todos' || catEl.dataset.cat === catalogState.group;
+    const isPart = catEl.classList.contains('catalog-part');
+    const groupOk = part ? isPart && catEl.dataset.part === part : !isPart && (group === 'Todos' || catEl.dataset.cat === group);
     let hasVisible = false;
     catEl.querySelectorAll('.catalog-item').forEach(item => {
       const match = groupOk && item.dataset.name.includes(term);
@@ -2833,8 +3010,15 @@ function filterCatalog() {
 function bindCatalog() {
   const activate = (e) => {
     const chip = e.target.closest('[data-catalog-group]');
+    const partChip = e.target.closest('[data-catalog-part]');
+    if (partChip) {
+      catalogState.part = catalogState.part === partChip.dataset.catalogPart ? null : partChip.dataset.catalogPart;
+      filterCatalog();
+      return;
+    }
     if (chip) {
       catalogState.group = chip.dataset.catalogGroup;
+      catalogState.part = null;
       catalogModalContent.querySelectorAll('.catalog-chip').forEach(c => c.classList.toggle('active', c === chip));
       filterCatalog();
       return;
@@ -2855,9 +3039,12 @@ function bindCatalog() {
     if (catalogState.multi) {
       const i = selected.indexOf(ex);
       if (i >= 0) selected.splice(i, 1); else selected.push(ex);
-      item.classList.toggle('selected', i < 0);
-      item.setAttribute('aria-pressed', String(i < 0));
-      item.querySelector('.catalog-plus').textContent = i < 0 ? '✓' : '+';
+      catalogModalContent.querySelectorAll('.catalog-item').forEach(it => {
+        if (it.dataset.ex !== ex) return;
+        it.classList.toggle('selected', i < 0);
+        it.setAttribute('aria-pressed', String(i < 0));
+        it.querySelector('.catalog-plus').textContent = i < 0 ? '✓' : '+';
+      });
       const bar = catalogModalContent.querySelector('.catalog-pick-bar');
       bar.hidden = !selected.length;
       bar.querySelector('button').textContent = `Adicionar ${selected.length} ${selected.length === 1 ? 'exercício' : 'exercícios'}`;
@@ -2999,75 +3186,6 @@ function calculateWeeklyVolume() {
   if (nextBtn) nextBtn.addEventListener('click', () => { if (volumeWeekOffset < 0) { volumeWeekOffset += 1; calculateWeeklyVolume(); } });
 }
 
-function migrateWorkoutDate(day, fromDate, toDate) {
-  if (!day || !workoutData[day] || !fromDate || !toDate || fromDate === toDate) return false;
-  const exercises = exercisesEverIn(day);
-  let movedAny = false;
-
-  exercises.forEach(ex => {
-    const rawHistory = readJSON(historyKey(ex), []);
-    const isMoved = h => h && h.date === fromDate && entryInDay(h, day);
-    const movedIndexes = rawHistory.filter(isMoved).map(h => h.setIndex);
-    if (movedIndexes.length) {
-      movedAny = true;
-      saveHistory(ex, rawHistory.map(h => isMoved(h) ? { ...h, date: toDate } : h));
-    }
-
-    // Marcas de "série feita" da data nova: as que já havia + as da data antiga
-    // + as das séries movidas (as marcas de dias antigos são apagadas na
-    // abertura do app, o histórico é que guarda tudo).
-    const oldSets = `series:${safeId(day)}:${safeId(ex)}:${fromDate}`;
-    const newSets = `series:${safeId(day)}:${safeId(ex)}:${toDate}`;
-    if (localStorage.getItem(oldSets) !== null) movedAny = true;
-    const marks = [...readJSON(newSets, []), ...readJSON(oldSets, []), ...movedIndexes].filter(Number.isInteger);
-    if (marks.length) localStorage.setItem(newSets, JSON.stringify([...new Set(marks)].sort((a, b) => a - b)));
-    localStorage.removeItem(oldSets);
-  });
-
-  const oldStart = `sessaoInicio:${safeId(day)}:${fromDate}`;
-  const newStart = `sessaoInicio:${safeId(day)}:${toDate}`;
-  const startVal = localStorage.getItem(oldStart);
-  if (startVal !== null) {
-    localStorage.setItem(newStart, startVal);
-    localStorage.removeItem(oldStart);
-    movedAny = true;
-  }
-
-  // Horário de fim e exercícios pulados acompanham a data nova.
-  ['sessaoFim', 'pulados'].forEach(prefix => {
-    const oldKey = `${prefix}:${safeId(day)}:${fromDate}`;
-    const value = localStorage.getItem(oldKey);
-    if (value === null) return;
-    localStorage.setItem(`${prefix}:${safeId(day)}:${toDate}`, value);
-    localStorage.removeItem(oldKey);
-  });
-
-  if (!movedAny) return false;
-
-  const activeKey = `sessaoAtivaData:${safeId(day)}`;
-  if (localStorage.getItem(activeKey) === fromDate) {
-    localStorage.setItem(activeKey, toDate);
-  }
-
-  const allTime = getAllTimeCompletedDays().map(c => (c && c.day === day && c.date === fromDate) ? { ...c, date: toDate } : c);
-  if (!allTime.some(c => c && c.day === day && c.date === toDate)) {
-    allTime.push({ day, date: toDate });
-  }
-  localStorage.setItem('completedDaysAllTime', JSON.stringify(allTime));
-
-  trySync();
-  return true;
-}
-
-// Lista de treinos do "Corrigir data" (muda quando o usuário cria ou apaga treinos).
-function refreshFixDaySelect() {
-  const select = document.getElementById('fixDaySelect');
-  if (!select) return;
-  const keep = select.value;
-  select.innerHTML = activeDays().map(d => `<option value="${d}">${dayLabel(d)}</option>`).join('');
-  if (activeDays().includes(keep)) select.value = keep;
-}
-
 // Configurações › Módulos: liga e desliga Calistenia, Mobilidade e Corrida.
 function renderModuleSettings() {
   const box = document.getElementById('moduleSettings');
@@ -3094,37 +3212,6 @@ function bindModuleSettings() {
   });
 }
 
-function bindDateFixTool() {
-  const select = document.getElementById('fixDaySelect');
-  const fromInput = document.getElementById('fixFromDate');
-  const toInput = document.getElementById('fixToDate');
-  const btn = document.getElementById('fixDateBtn');
-  if (!select || !btn) return;
-  refreshFixDaySelect();
-  btn.addEventListener('click', async () => {
-    const day = select.value;
-    const fromDate = fromInput.value;
-    const toDate = toInput.value;
-    const fail = text => alertDialog({ title: 'Corrigir data', text });
-    if (!fromDate || !toDate) return fail('Preencha as duas datas.');
-    if (fromDate === toDate) return fail('As datas precisam ser diferentes.');
-    const ok = await confirmDialog({
-      title: 'Mover o treino?',
-      text: `Todos os registros de ${dayLabel(day)} do dia ${formatDateBR(fromDate)} vão para ${formatDateBR(toDate)}, e o dia fica marcado como concluído no calendário.`,
-      confirmLabel: 'Mover registros'
-    });
-    if (!ok) return;
-    if (!migrateWorkoutDate(day, fromDate, toDate)) return fail('Não encontramos nenhum registro desse treino na data informada.');
-    fromInput.value = '';
-    toInput.value = '';
-    updateHeaderTitle();
-    renderDaySelectors();
-    renderExercises(currentDay);
-    updateSessionBar(currentDay);
-    showToast('Corrigido', 'Data do treino foi atualizada com sucesso!');
-  });
-}
-
 function bindBackupSystem() {
   const syncDisplay = document.getElementById('syncIdDisplay');
   if (syncDisplay) syncDisplay.innerText = formatSyncCode(syncId);
@@ -3147,12 +3234,11 @@ function bindBackupSystem() {
     }
   });
   // Abrir as Configurações mostra o estado atual do backup (pendente, último
-  // envio...), o espaço usado, os módulos e os treinos do "Corrigir data".
+  // envio...), o espaço usado e os módulos.
   document.getElementById('configBtn').addEventListener('click', () => {
     updateSyncStatus();
     updateStorageUsage();
     renderModuleSettings();
-    refreshFixDaySelect();
   });
 
   const syncNowBtn = document.getElementById('syncNowBtn');

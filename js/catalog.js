@@ -232,6 +232,33 @@ export const CATALOG = {
   'Flexão Lateral com Halter': e('Core', 'Oblíquos', [], 'Dumbbell_Side_Bend', 'Em pé, halter numa mão; incline o tronco para o lado e volte.'),
   'Pallof Press': e('Core', 'Oblíquos', ['Abdômen'], 'Pallof_Press', 'De lado para a polia; empurre a alça à frente sem deixar o tronco girar.'),
   'Lenhador na Polia': e('Core', 'Oblíquos', ['Abdômen'], 'Standing_Cable_Wood_Chop', 'Gire o tronco puxando a alça na diagonal, de cima para baixo.'),
+
+  // ---------- Versão 3.4: uma mão só (um braço por vez, sem precisar da outra mão) ----------
+  'Supino Unilateral com Halter': e('Peito', 'Peito', ['Ombro Anterior', 'Tríceps'], 'One_Arm_Dumbbell_Bench_Press', 'Deitado no banco, halter numa mão; firme o abdômen para o corpo não girar.'),
+  'Supino Unilateral no Chão': e('Peito', 'Peito', ['Tríceps'], 'One_Arm_Floor_Press', 'Deitado no chão, joelhos dobrados; o cotovelo encosta no chão e sobe de novo.'),
+  'Crucifixo Unilateral com Halter': e('Peito', 'Peito', ['Ombro Anterior'], 'One-Arm_Flat_Bench_Dumbbell_Flye', 'Deitado, braço quase esticado; abra até sentir o peito alongar e feche.'),
+  'Supino Máquina Unilateral': e('Peito', 'Peito', ['Ombro Anterior', 'Tríceps'], 'Leverage_Chest_Press', 'Na máquina articulada (braços independentes), empurre com um braço só.'),
+  'Flexão com Um Braço': e('Peito', 'Peito', ['Tríceps', 'Abdômen'], 'Single-Arm_Push-Up', 'Pernas bem abertas para equilibrar; comece com a mão num banco alto.', 'reps'),
+  'Remada Unilateral com Kettlebell': e('Costas', 'Costas', ['Bíceps', 'Ombro Posterior'], 'One-Arm_Kettlebell_Row', 'Tronco inclinado, peito apoiado ou joelho no banco; puxe até a cintura.'),
+  'Remada Unilateral no Landmine': e('Costas', 'Costas', ['Bíceps', 'Ombro Posterior'], 'One-Arm_Long_Bar_Row', 'Barra presa no canto; de lado para ela, puxe a ponta até o quadril.'),
+  'Remada Unilateral Ajoelhado na Polia Alta': e('Costas', 'Costas', ['Bíceps'], 'Kneeling_Single-Arm_High_Pulley_Row', 'Ajoelhado de frente para a polia alta; puxe o cotovelo para baixo e para trás.'),
+  'Encolhimento Unilateral com Halter': e('Costas', 'Trapézio', [], 'Dumbbell_Shrug', 'Halter numa mão, braço esticado; suba o ombro e segure 1s.'),
+  'Desenvolvimento Unilateral com Halter': e('Ombros', 'Ombro Anterior', ['Ombro Lateral', 'Tríceps'], 'Dumbbell_One-Arm_Shoulder_Press', 'Sentado com encosto ou em pé; empurre para cima sem inclinar o tronco.'),
+  'Desenvolvimento Unilateral na Polia': e('Ombros', 'Ombro Anterior', ['Ombro Lateral', 'Tríceps'], 'Alternating_Cable_Shoulder_Press', 'Polia baixa; empurre a alça para cima, por cima do ombro.'),
+  'Elevação Lateral Unilateral com Halter': e('Ombros', 'Ombro Lateral', [], 'One-Arm_Side_Laterals', 'Suba o braço pelo lado até a linha do ombro; desça devagar.'),
+  'Crucifixo Inverso Unilateral com Halter': e('Ombros', 'Ombro Posterior', ['Costas'], 'Dumbbell_Lying_One-Arm_Rear_Lateral_Raise', 'Deitado de lado no banco; abra o braço para trás e para cima.'),
+  'Remada Alta Unilateral com Halter': e('Ombros', 'Ombro Lateral', ['Trapézio'], 'Dumbbell_One-Arm_Upright_Row', 'Puxe o halter rente ao corpo até a altura do peito; cotovelo vai na frente.'),
+  'Rosca Unilateral com Halter': e('Braços', 'Bíceps', ['Antebraço'], 'Dumbbell_Alternate_Bicep_Curl', 'Em pé ou sentado; gire a palma para cima enquanto sobe.'),
+  'Rosca Martelo Unilateral': e('Braços', 'Bíceps', ['Antebraço'], 'Alternate_Hammer_Curl', 'Palma virada para o corpo o tempo todo.'),
+  'Rosca Inclinada Unilateral': e('Braços', 'Bíceps', [], 'Alternate_Incline_Dumbbell_Curl', 'Banco inclinado, braço solto atrás do corpo; ótima para a cabeça longa.'),
+  'Tríceps Francês Unilateral com Halter': e('Braços', 'Tríceps', [], 'Standing_One-Arm_Dumbbell_Triceps_Extension', 'Halter atrás da cabeça, cotovelo apontando para cima; estique o braço.'),
+  'Tríceps Unilateral na Polia Baixa': e('Braços', 'Tríceps', [], 'Standing_Low-Pulley_One-Arm_Triceps_Extension', 'De costas para a polia baixa; estique o braço por cima da cabeça.'),
+  'Rosca de Punho Unilateral': e('Braços', 'Antebraço', [], 'Seated_One-Arm_Dumbbell_Palms-Up_Wrist_Curl', 'Antebraço apoiado na coxa, palma para cima; mexa só o punho.'),
+  'Rosca de Punho Inversa Unilateral': e('Braços', 'Antebraço', [], 'Seated_One-Arm_Dumbbell_Palms-Down_Wrist_Curl', 'Antebraço apoiado na coxa, palma para baixo; mexa só o punho.'),
+  'Terra com Halter ao Lado': e('Glúteo', 'Glúteo', ['Quadríceps', 'Oblíquos', 'Lombar'], 'One-Arm_Side_Deadlift', 'Halter numa mão, ao lado do corpo; desça e suba com o tronco reto, sem tombar.'),
+  'Kettlebell Swing Unilateral': e('Glúteo', 'Glúteo', ['Posterior de Coxa', 'Lombar'], 'One-Arm_Kettlebell_Swings', 'A força vem do quadril (empurre o quadril para a frente), não do braço.'),
+  'Caminhada do Fazendeiro Unilateral': e('Core', 'Oblíquos', ['Trapézio', 'Antebraço'], 'Farmers_Walk', 'Halter pesado numa mão; ande sem deixar o corpo tombar para o lado.', 'time'),
+  'Flexão Lateral na Polia Alta': e('Core', 'Oblíquos', [], 'One-Arm_High-Pulley_Cable_Side_Bends', 'De lado para a polia alta; incline o tronco puxando a alça para baixo.')
 };
 
 // Músculo principal -> grupo do catálogo (exercícios criados pelo usuário).
@@ -269,4 +296,68 @@ export const EXERCISE_TYPES = {
   load: 'Carga e repetições',
   reps: 'Só repetições',
   time: 'Tempo (segundos)'
+};
+
+// Partes de cada grupo e os exercícios que mais trabalham cada uma, do mais
+// indicado para o menos (catálogo › grupo › parte). Os nomes precisam existir no
+// CATALOG (teste em data.test.mjs). Agachamentos ficaram de fora de propósito.
+const part = (id, name, tip, ex) => ({ id, name, tip, ex });
+export const MUSCLE_PARTS = {
+  'Peito': [
+    part('peito-cima', 'Peito de cima', 'Parte perto da clavícula. Banco inclinado a 30–45°, ou mãos subindo de baixo para cima.', ['Supino Inclinado Máquina', 'Supino Inclinado com Halteres', 'Supino Inclinado com Barra', 'Supino Inclinado no Smith', 'Crucifixo Inclinado com Halteres', 'Crucifixo Inclinado na Polia', 'Supino Inclinado na Polia', 'Crossover Polia Baixa']),
+    part('peito-meio', 'Peito do meio', 'A maior parte do peito. Supinos e crucifixos no banco reto ou na altura do peito.', ['Supino Máquina', 'Supino Reto com Halteres', 'Supino Reto com Barra', 'Supino Reto no Smith', 'Crucifixo Reto Articulado', 'Voador (Peck Deck)', 'Crucifixo com Halteres', 'Crucifixo na Polia (Banco Reto)', 'Supino na Polia em Pé', 'Supino com Halteres Pegada Neutra']),
+    part('peito-baixo', 'Peito de baixo', 'Parte de baixo do peito. Empurrar ou fechar os braços de cima para baixo.', ['Mergulho nas Paralelas', 'Supino Declinado Máquina', 'Supino Declinado', 'Supino Declinado com Halteres', 'Supino Declinado no Smith', 'Crossover na Polia', 'Crucifixo Declinado com Halteres'])
+  ],
+  'Costas': [
+    part('costas-largura', 'Largura (dorsal)', 'Deixa as costas em "V". Puxadas de cima para baixo, levando os cotovelos para baixo e para perto do corpo.', ['Barra Fixa', 'Puxada Alta Aberta Frente', 'Super Lat Pulldown', 'Puxada Unilateral na Polia', 'Puxada Supinada', 'Barra Fixa no Graviton', 'Puxada Fechada', 'Puxada com Triângulo', 'Pulldown com Braço Reto', 'Pulldown com Corda']),
+    part('costas-espessura', 'Espessura (meio)', 'Músculos entre as escápulas (trapézio médio e romboides). Remadas, juntando as escápulas no fim do movimento.', ['Remada Baixa com Triângulo', 'Remada Baixa Articulada (Low Row)', 'Remada Cavalinho', 'Remada Cavalinho Apoiada', 'Remada Curvada com Barra', 'Remada Máquina', 'Remada no Banco Inclinado', 'Remada Unilateral com Halter', 'Remada Unilateral na Polia', 'Remada Articulada Alta (High Row)', 'Remada Curvada com Halteres']),
+    part('costas-trapezio', 'Trapézio de cima', 'O "pescoço" de trapézio. Subir os ombros em direção às orelhas.', ['Encolhimento com Halteres', 'Encolhimento com Barra', 'Encolhimento na Máquina', 'Encolhimento no Smith', 'Encolhimento na Polia', 'Remada Alta']),
+    part('costas-lombar', 'Lombar', 'Músculos ao lado da coluna, na parte de baixo das costas. Movimentos de estender o tronco.', ['Hiperextensão Lombar', 'Levantamento Terra', 'Levantamento Terra Romeno', 'Good Morning', 'Stiff com Barra'])
+  ],
+  'Ombros': [
+    part('ombro-frente', 'Ombro da frente', 'Já trabalha bastante em todo supino; desenvolvimentos e elevação frontal focam nele.', ['Desenvolvimento Articulado Aberto', 'Desenvolvimento Máquina', 'Desenvolvimento com Halteres', 'Desenvolvimento com Barra', 'Desenvolvimento no Smith', 'Desenvolvimento Militar em Pé', 'Desenvolvimento Arnold', 'Elevação Frontal', 'Elevação Frontal na Polia', 'Elevação Frontal com Anilha']),
+    part('ombro-lateral', 'Ombro lateral', 'Deixa o ombro mais largo (a "cebola"). Levar o braço para o lado, até a linha do ombro.', ['Elevação Lateral (Máquina/Polia)', 'Elevação Lateral Unilateral na Polia', 'Elevação Lateral com Halteres', 'Elevação Lateral Sentado', 'Remada Alta na Polia', 'Remada Alta', 'Remada Alta no Smith']),
+    part('ombro-posterior', 'Ombro de trás', 'Parte de trás do ombro; equilibra o peito e ajuda a postura. Abrir os braços para trás.', ['Crucifixo Inverso (Máquina)', 'Crucifixo Inverso na Polia', 'Face Pull', 'Crucifixo Inverso com Halteres', 'Rotação Externa na Polia'])
+  ],
+  'Braços': [
+    part('biceps-longa', 'Bíceps: cabeça longa', 'Parte de fora do bíceps, que forma o "pico". Trabalha mais com o braço atrás do corpo.', ['Rosca Inclinada com Halteres', 'Rosca Alternada com Halteres', 'Rosca Direta na Polia', 'Rosca Direta com Barra', 'Rosca Direta com Barra W', 'Rosca Unilateral na Polia']),
+    part('biceps-curta', 'Bíceps: cabeça curta', 'Parte de dentro do bíceps. Trabalha mais com o braço à frente do corpo, apoiado.', ['Rosca Scott', 'Rosca Scott na Máquina', 'Rosca Scott com Halter', 'Rosca Scott na Polia', 'Rosca Spider', 'Rosca Concentrada', 'Rosca na Máquina', 'Rosca na Polia Alta']),
+    part('braquial', 'Braquial e antebraço', 'Músculos por baixo e ao lado do bíceps; deixam o braço mais largo. Pegada neutra (martelo) ou com a palma para baixo.', ['Rosca Martelo', 'Rosca Martelo na Corda', 'Rosca Inversa', 'Rosca Zottman', 'Rosca Bíceps (Máquina/Polia Baixa)']),
+    part('triceps-longa', 'Tríceps: cabeça longa', 'A maior parte do tríceps, na parte de trás e de dentro do braço. Trabalha mais com o braço acima da cabeça.', ['Tríceps Francês na Polia (Corda)', 'Tríceps Francês', 'Tríceps Testa', 'Tríceps Testa com Halteres']),
+    part('triceps-lateral', 'Tríceps: lateral e medial', 'A "ferradura" vista de lado. Braço ao lado do corpo, empurrando para baixo.', ['Tríceps Pulley Barra Reta', 'Tríceps Corda', 'Tríceps Pulley Barra V', 'Tríceps Press (Máquina)', 'Tríceps Máquina', 'Supino Fechado', 'Mergulho na Máquina', 'Tríceps Unilateral na Polia', 'Tríceps Pulley Pegada Invertida', 'Tríceps Coice com Halter', 'Tríceps no Banco']),
+    part('antebraco', 'Antebraço', 'Pegada e punho. Flexões e extensões só do punho.', ['Rosca de Punho', 'Rosca de Punho Inversa', 'Rolo de Punho', 'Rosca Inversa'])
+  ],
+  'Pernas': [
+    part('quadriceps', 'Quadríceps (frente da coxa)', 'Estender o joelho com carga. A cadeira extensora isola; o leg press trabalha junto com o glúteo.', ['Leg Press Horizontal Articulado', 'Leg Press 45°', 'Cadeira Extensora', 'Leg Press Pés Juntos', 'Cadeira Extensora Unilateral', 'Leg Press Vertical', 'Leg Press Unilateral', 'Afundo com Halteres', 'Passada com Halteres', 'Afundo no Smith', 'Subida no Banco']),
+    part('posterior', 'Posterior de coxa', 'Flexoras dobram o joelho; stiff trabalha o músculo alongado. O ideal é ter um de cada.', ['Mesa Flexora', 'Cadeira Flexora', 'Stiff com Halteres', 'Levantamento Terra Romeno', 'Cadeira Flexora Unilateral', 'Mesa Flexora Unilateral', 'Flexora em Pé', 'Stiff com Barra', 'Stiff no Smith', 'Good Morning']),
+    part('adutores', 'Adutores (parte de dentro)', 'Fechar as pernas contra resistência.', ['Cadeira Adutora', 'Adução na Polia']),
+    part('panturrilha', 'Panturrilha', 'Em pé trabalha mais o gastrocnêmio (a "batata"); sentado, o sóleo, que fica por baixo.', ['Panturrilha em Pé', 'Panturrilha no Leg Press', 'Panturrilha no Smith', 'Panturrilha Burrinho', 'Panturrilha Unilateral com Halter', 'Panturrilha Sentado'])
+  ],
+  'Glúteo': [
+    part('gluteo-maximo', 'Glúteo máximo', 'O glúteo grande, que dá volume. Estender o quadril (empurrar o quadril para cima ou a perna para trás).', ['Elevação Pélvica', 'Elevação Pélvica na Máquina', 'Elevação Pélvica no Smith', 'Ponte de Glúteo com Barra', 'Glúteo na Polia (Coice)', 'Glúteo na Máquina (Coice)', 'Hiperextensão Reversa', 'Glúteo Quatro Apoios', 'Ponte de Glúteo', 'Ponte de Glúteo Unilateral']),
+    part('gluteo-medio', 'Glúteo médio (lateral)', 'Parte de cima e de lado do glúteo. Abrir a perna para fora.', ['Cadeira Abdutora', 'Abdução na Polia'])
+  ],
+  'Core': [
+    part('abdomen-cima', 'Abdômen (parte de cima)', 'O abdômen é um músculo só; enrolar o tronco para a frente dá ênfase na parte de cima.', ['Abdominal Máquina', 'Abdominal na Polia', 'Abdominal com Peso', 'Abdominal Declinado', 'Abdominal Supra']),
+    part('abdomen-baixo', 'Abdômen (parte de baixo)', 'Levar as pernas e o quadril em direção ao tronco dá ênfase na parte de baixo.', ['Elevação de Pernas na Barra', 'Abdominal Infra nas Paralelas', 'Abdominal Reverso', 'Abdominal Infra no Banco', 'Abdominal Remador']),
+    part('obliquos', 'Oblíquos (lateral)', 'Laterais da cintura. Girar e inclinar o tronco, ou resistir ao giro.', ['Lenhador na Polia', 'Abdominal Oblíquo', 'Pallof Press', 'Russian Twist', 'Abdominal Bicicleta', 'Prancha Lateral', 'Flexão Lateral com Halter'])
+  ]
+};
+
+// Exercícios para quem treina com uma mão só: um braço por vez (pegando com a mão
+// que tem) ou sem usar as mãos. Aparecem no catálogo em "Uma mão só".
+export const ONE_HAND = {
+  id: 'uma-mao',
+  name: 'Uma mão só',
+  tip: 'Um braço por vez, ou sem precisar das mãos. Nos de um braço, firme o abdômen para o corpo não girar; nas máquinas, use as que têm braços independentes.',
+  ex: [
+    'Supino Unilateral com Halter', 'Supino Máquina Unilateral', 'Supino Unilateral no Chão', 'Crucifixo Unilateral com Halter', 'Crossover Unilateral', 'Flexão com Um Braço',
+    'Puxada Unilateral na Polia', 'Remada Unilateral com Halter', 'Remada Unilateral na Polia', 'Remada Unilateral Ajoelhado na Polia Alta', 'Remada Unilateral no Landmine', 'Remada Unilateral com Kettlebell', 'Encolhimento Unilateral com Halter',
+    'Desenvolvimento Unilateral com Halter', 'Desenvolvimento Unilateral na Polia', 'Elevação Lateral Unilateral com Halter', 'Elevação Lateral Unilateral na Polia', 'Crucifixo Inverso Unilateral com Halter', 'Remada Alta Unilateral com Halter',
+    'Rosca Unilateral com Halter', 'Rosca Martelo Unilateral', 'Rosca Inclinada Unilateral', 'Rosca Concentrada', 'Rosca Scott com Halter', 'Rosca Unilateral na Polia',
+    'Tríceps Unilateral na Polia', 'Tríceps Francês Unilateral com Halter', 'Tríceps Unilateral na Polia Baixa', 'Tríceps Coice com Halter', 'Rosca de Punho Unilateral', 'Rosca de Punho Inversa Unilateral',
+    'Leg Press Horizontal Articulado', 'Cadeira Extensora', 'Mesa Flexora', 'Cadeira Flexora', 'Cadeira Adutora', 'Cadeira Abdutora', 'Panturrilha Sentado', 'Elevação Pélvica na Máquina', 'Ponte de Glúteo', 'Ponte de Glúteo Unilateral',
+    'Terra com Halter ao Lado', 'Kettlebell Swing Unilateral', 'Panturrilha Unilateral com Halter',
+    'Pallof Press', 'Lenhador na Polia', 'Flexão Lateral com Halter', 'Flexão Lateral na Polia Alta', 'Caminhada do Fazendeiro Unilateral', 'Abdominal Supra', 'Abdominal Reverso'
+  ]
 };
