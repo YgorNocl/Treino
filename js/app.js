@@ -2961,7 +2961,7 @@ function renderCatalogTab() {
       `<button type="button" class="catalog-chip part-chip" data-part-group="${g}" data-catalog-part="${p.id}" aria-pressed="false">${p.name}</button>`).join('')).join('')}</nav>
     <div id="catalogList">
       ${[...Object.values(MUSCLE_PARTS).flat(), ONE_HAND].map(p => `<div class="catalog-category catalog-part" data-part="${p.id}">
-        <div class="catalog-cat-title">${p === ONE_HAND ? 'Para quem treina com uma mão só' : `Melhores para ${p.name}`}</div>
+        <div class="catalog-cat-title">${p === ONE_HAND ? 'Para quem treina com uma mão' : `Melhores para ${p.name}`}</div>
         <p class="catalog-part-tip">${p.tip}</p>
         <div class="catalog-grid">${p.ex.filter(ex => db[ex]).map(itemHtml).join('')}</div>
       </div>`).join('')}

@@ -344,20 +344,17 @@ export const MUSCLE_PARTS = {
   ]
 };
 
-// Exercícios para quem treina com uma mão só: um braço por vez (pegando com a mão
-// que tem) ou sem usar as mãos. Aparecem no catálogo em "Uma mão só".
+// Exercícios de parte superior para quem treina com uma mão: um braço por vez.
+// Aparecem no catálogo em "Uma mão".
 export const ONE_HAND = {
   id: 'uma-mao',
-  name: 'Uma mão só',
-  tip: 'Um braço por vez, ou sem precisar das mãos. Nos de um braço, firme o abdômen para o corpo não girar; nas máquinas, use as que têm braços independentes.',
+  name: 'Uma mão',
+  tip: 'Parte superior, um braço por vez. Firme o abdômen para o corpo não girar; nas máquinas, use as que têm braços independentes.',
   ex: [
     'Supino Unilateral com Halter', 'Supino Máquina Unilateral', 'Supino Unilateral no Chão', 'Crucifixo Unilateral com Halter', 'Crossover Unilateral', 'Flexão com Um Braço',
     'Puxada Unilateral na Polia', 'Remada Unilateral com Halter', 'Remada Unilateral na Polia', 'Remada Unilateral Ajoelhado na Polia Alta', 'Remada Unilateral no Landmine', 'Remada Unilateral com Kettlebell', 'Encolhimento Unilateral com Halter',
     'Desenvolvimento Unilateral com Halter', 'Desenvolvimento Unilateral na Polia', 'Elevação Lateral Unilateral com Halter', 'Elevação Lateral Unilateral na Polia', 'Crucifixo Inverso Unilateral com Halter', 'Remada Alta Unilateral com Halter',
     'Rosca Unilateral com Halter', 'Rosca Martelo Unilateral', 'Rosca Inclinada Unilateral', 'Rosca Concentrada', 'Rosca Scott com Halter', 'Rosca Unilateral na Polia',
-    'Tríceps Unilateral na Polia', 'Tríceps Francês Unilateral com Halter', 'Tríceps Unilateral na Polia Baixa', 'Tríceps Coice com Halter', 'Rosca de Punho Unilateral', 'Rosca de Punho Inversa Unilateral',
-    'Leg Press Horizontal Articulado', 'Cadeira Extensora', 'Mesa Flexora', 'Cadeira Flexora', 'Cadeira Adutora', 'Cadeira Abdutora', 'Panturrilha Sentado', 'Elevação Pélvica na Máquina', 'Ponte de Glúteo', 'Ponte de Glúteo Unilateral',
-    'Terra com Halter ao Lado', 'Kettlebell Swing Unilateral', 'Panturrilha Unilateral com Halter',
-    'Pallof Press', 'Lenhador na Polia', 'Flexão Lateral com Halter', 'Flexão Lateral na Polia Alta', 'Caminhada do Fazendeiro Unilateral', 'Abdominal Supra', 'Abdominal Reverso'
+    'Tríceps Unilateral na Polia', 'Tríceps Francês Unilateral com Halter', 'Tríceps Unilateral na Polia Baixa', 'Tríceps Coice com Halter', 'Rosca de Punho Unilateral', 'Rosca de Punho Inversa Unilateral'
   ]
 };

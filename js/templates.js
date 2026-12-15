@@ -38,11 +38,10 @@ export const TEMPLATES = [
   },
   {
     id: 'uma-mao',
-    name: 'Uma mão só',
-    desc: 'Para quem treina com um braço · 2 treinos',
+    name: 'Uma mão',
+    desc: 'Superior com um braço por vez · 1 treino',
     workouts: [
-      { name: 'Superior · Uma Mão', exercises: ['Supino Unilateral com Halter', 'Puxada Unilateral na Polia', 'Remada Unilateral com Halter', 'Desenvolvimento Unilateral com Halter', 'Elevação Lateral Unilateral com Halter', 'Crucifixo Inverso Unilateral com Halter', 'Rosca Unilateral com Halter', 'Tríceps Francês Unilateral com Halter'] },
-      { name: 'Inferior e Core · Uma Mão', exercises: ['Leg Press Horizontal Articulado', 'Cadeira Extensora', 'Mesa Flexora', 'Terra com Halter ao Lado', 'Cadeira Abdutora', 'Panturrilha Sentado', 'Pallof Press', 'Caminhada do Fazendeiro Unilateral'] }
+      { name: 'Uma Mão', exercises: ['Supino Unilateral com Halter', 'Puxada Unilateral na Polia', 'Remada Unilateral com Halter', 'Desenvolvimento Unilateral com Halter', 'Elevação Lateral Unilateral com Halter', 'Crucifixo Inverso Unilateral com Halter', 'Rosca Unilateral com Halter', 'Tríceps Francês Unilateral com Halter'] }
     ]
   },
   {
