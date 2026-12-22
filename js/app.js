@@ -1,17 +1,18 @@
-import { syncId, setSyncId, fetchCloudBackup, snapshotLocalData, MEDIA_BASE, db, workoutData, days, activeDays, setsFor, exercisesEverIn, savePlan, addCustomExercise, MUSCLE_CATEGORIES, VOLUME_GROUP, MAX_SETS, exerciseType, createWorkout, updateWorkout, deleteWorkout, moveWorkout, setWorkoutOrder, WORKOUT_COLORS, formatSyncCode, normalizeSyncCode } from './data.js';
-import { CATALOG_GROUPS, EXERCISE_TYPES, MUSCLE_PARTS, ONE_HAND } from './catalog.js';
+import { syncId, setSyncId, fetchCloudBackup, snapshotLocalData, MEDIA_BASE, db, workoutData, days, activeDays, setsFor, exercisesEverIn, savePlan, addCustomExercise, MUSCLE_CATEGORIES, VOLUME_GROUP, MAX_SETS, exerciseType, createWorkout, updateWorkout, deleteWorkout, moveWorkout, setWorkoutOrder, workoutSnapshot, restoreWorkout, WORKOUT_COLORS, formatSyncCode, normalizeSyncCode } from './data.js';
+import { CATALOG_GROUPS, EXERCISE_TYPES, MUSCLE_PARTS, ONE_HAND, HIDDEN_IN_CATALOG, searchAliases } from './catalog.js';
 import { TEMPLATES } from './templates.js';
 import { MODULES, moduleOn, setModule } from './modules.js';
 import { fmtSeconds } from './calisthenics-data.js';
 import { openGuide as openStepGuide } from './calisthenics-panels.js';
 import { primeAlert, alertTimerEnd } from './rest-timer.js';
 import { thumbHtml } from './thumb.js';
-import { trySync, syncNow, cancelPendingSync, updateSyncStatus } from './sync.js';
+import { trySync, syncNow, cancelPendingSync, updateSyncStatus, refreshBackupWarn } from './sync.js';
 import { closeRestOverlay, initRestTimer, startRestFor } from './rest-timer.js';
 import { pad2, todayString, yesterdayString, parseNum, safeId, unitLabel, formatLoad, compareSets, isBetterSet, formatDateBR, formatDateShortBR, getWeekStart, getWeekEnd, emptyStateHtml, revealCard, searchKey, niceTicks, monthsAgo, readJSON, readListCached } from './utils.js';
 import { monthCalendarHtml, monthNavHtml, calendarLegendHtml, calendarStatsHtml, yearSummaryHtml, formatVolume, bindMonthCalendar } from './calendar.js';
 import { musclesHtml, bodyMapHtml, regionLevels } from './body-map.js';
 import { buildSummaryImage } from './share-card.js';
+import { renderPhotosCard, bindPhotosCard } from './photos.js';
 import { openSetEditor } from './set-editor.js';
 import { confirmDialog, alertDialog, promptDialog, DIALOG_ALT } from './dialog.js';
 import { initBackNav } from './back-nav.js';
@@ -286,7 +287,7 @@ function buildWorkoutSummary(day) {
   exercises.forEach(ex => {
     const setsCompleted = getSetsCompleted(day, ex);
     totalSets += setsCompleted.length;
-    const history = loadHistory(ex);
+    const history = workSets(loadHistory(ex));
     const todaySets = history.filter(h => h.date === logDate && entryInDay(h, day));
     if (todaySets.length === 0) return;
     const todayUnit = todaySets[todaySets.length - 1].unit || 'kg';
@@ -378,6 +379,9 @@ function buildHistory(list) {
     .map(h => ({ unit: 'kg', notes: '', ...h }));
 }
 function loadHistory(exercise) { return readListCached(historyKey(exercise), buildHistory); }
+// Séries de aquecimento ficam no histórico (e na bolinha do dia), mas não contam
+// para recorde, evolução nem volume.
+const workSets = list => list.filter(h => !h.warmup);
 
 // Grava sem os campos com valor padrão (unidade kg, anotação vazia): cerca de
 // um quarto a menos de espaço — em anos de treino, o armazenamento do celular
@@ -442,7 +446,7 @@ function describeLoadDelta(cur, prev, unit, type = 'load') {
 // Evolução do exercício num dia: melhor set, se bateu PR (superou todo o
 // histórico anterior) e a comparação com a sessão anterior — sempre na mesma unidade.
 function getDayProgress(exercise, dateStr) {
-  const history = loadHistory(exercise);
+  const history = workSets(loadHistory(exercise));
   const daySets = history.filter(h => h.date === dateStr);
   if (daySets.length === 0) return null;
   const unit = daySets[daySets.length - 1].unit || 'kg';
@@ -490,7 +494,7 @@ function getLastUsedUnit(exercise) {
 
 function getPersonalRecord(exercise, unit) {
   const targetUnit = unit || getLastUsedUnit(exercise);
-  const history = loadHistory(exercise).filter(h => (h.unit || 'kg') === targetUnit);
+  const history = workSets(loadHistory(exercise)).filter(h => (h.unit || 'kg') === targetUnit);
   if (history.length === 0) return null;
   return history.reduce((best, h) => isBetterSet(h, best) ? h : best);
 }
@@ -613,6 +617,21 @@ function buildMetricChartSVG(metrics, field) {
     }
 
     const linePathStr = smoothPath(points);
+    // Peso oscila dia a dia: a linha tracejada é a média dos últimos 7 dias em
+    // cada pesagem. Só aparece quando há semana com mais de uma pesagem.
+    let avgHtml = '';
+    if (field === 'weight') {
+        const dayMs = 86400000;
+        const avgPts = points.map(p => {
+            const end = new Date(p.date + 'T12:00').getTime();
+            const week = valid.filter(m => { const t = new Date(m.date + 'T12:00').getTime(); return t <= end && end - t < 7 * dayMs; });
+            const avg = week.reduce((s, m) => s + m.weight, 0) / week.length;
+            return { ...p, y: PAD_TOP + innerH - ((avg - min) / (max - min)) * innerH, n: week.length };
+        });
+        if (avgPts.some(p => p.n > 1)) {
+            avgHtml = `<path d="${smoothPath(avgPts)}" fill="none" stroke="var(--text-dim)" stroke-width="1.5" stroke-dasharray="4 4" />`;
+        }
+    }
     let areaPathStr = '';
     if (points.length > 1) {
         areaPathStr = `${linePathStr} L ${points[points.length-1].x.toFixed(1)},${H} L ${points[0].x.toFixed(1)},${H} Z`;
@@ -641,10 +660,27 @@ function buildMetricChartSVG(metrics, field) {
             ${gridHtml}
             ${areaPathStr ? `<path d="${areaPathStr}" fill="url(#metricGrad)" />` : ''}
             <path d="${linePathStr}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity="0.9" />
+            ${avgHtml}
             ${dotsHtml}
             ${labelsHtml}
         </svg>
+        ${avgHtml ? '<p class="chart-note">Tracejado: média dos últimos 7 dias.</p>' : ''}
     </div>`;
+}
+
+// Altura (cm), guardada uma vez; com ela o app mostra IMC e cintura/altura.
+const HEIGHT_KEY = 'bodyHeight';
+function bodyRatiosHtml(height, weight, waist) {
+    const ratios = [];
+    if (height && waist) {
+        const r = waist / height;
+        ratios.push(`<div class="body-ratio main"><span>Cintura/altura</span><b>${r.toFixed(2).replace('.', ',')}</b><small>${r < 0.5 ? 'Abaixo de 0,50: faixa saudável' : '0,50 ou mais: gordura na barriga acima do ideal'}</small></div>`);
+    }
+    if (height && weight) {
+        const imc = weight / ((height / 100) ** 2);
+        ratios.push(`<div class="body-ratio"><span>IMC</span><b>${imc.toFixed(1).replace('.', ',')}</b></div>`);
+    }
+    return ratios.join('');
 }
 
 // Lista das medidas salvas, da mais recente para a mais antiga, com botão para
@@ -736,6 +772,15 @@ function renderBodyModal() {
                 ${getWeightDeltaHtml()}
             </div>
             
+            <div class="body-height">
+                <label for="bm-height">Altura</label>
+                <div class="body-input-row">
+                    <input type="number" inputmode="numeric" id="bm-height" value="${localStorage.getItem(HEIGHT_KEY) || ''}" placeholder="--">
+                    <span class="body-input-unit">cm</span>
+                </div>
+                <div class="body-ratios" id="bodyRatios">${bodyRatiosHtml(Number(localStorage.getItem(HEIGHT_KEY)), latest.weight, latest.waist)}</div>
+            </div>
+
             ${tabsHtml}
             
             <div id="bodyMainChartContainer">
@@ -796,6 +841,7 @@ function renderBodyModal() {
 
         <button class="save-btn" id="saveBodyBtn" style="width: 100%; margin-top: 16px; margin-bottom: 20px;">Salvar Medidas</button>
         ${bodyRecordsHtml(metrics)}
+        <div class="body-card" id="bodyPhotos"></div>
     `;
 
     const recordsList = document.getElementById('bodyRecords');
@@ -823,6 +869,20 @@ function renderBodyModal() {
             showToast('Registro apagado', `Medidas de ${formatDateBR(date)} removidas.`);
         });
     }
+
+    const photosBox = document.getElementById('bodyPhotos');
+    bindPhotosCard(photosBox);
+    renderPhotosCard(photosBox);
+
+    // Altura salva sozinha ao sair do campo (não muda com o tempo, não vira registro).
+    document.getElementById('bm-height').addEventListener('change', e => {
+        const h = parseNum(e.target.value);
+        if (h && (h < 100 || h > 250)) { showToast('Altura inválida', 'Digite em centímetros, por exemplo 180.'); return; }
+        if (h) localStorage.setItem(HEIGHT_KEY, String(Math.round(h)));
+        else localStorage.removeItem(HEIGHT_KEY);
+        trySync();
+        document.getElementById('bodyRatios').innerHTML = bodyRatiosHtml(h, latest.weight, latest.waist);
+    });
 
     document.getElementById('bodyChartTabs').querySelectorAll('.sheet-tab').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -975,12 +1035,14 @@ const planIcon = {
 const TYPE_TAG = { reps: 'reps', time: 'tempo' };
 
 // Cartões dos modelos prontos (tela de boas-vindas e fim do editor).
-function templatesHtml() {
+// preview: mostra os exercícios de cada treino (lista de "Treinos prontos").
+function templatesHtml({ preview = false } = {}) {
   return `<div class="template-list">${TEMPLATES.map(t => `
     <button type="button" class="template-card" data-template="${t.id}">
       <span class="template-name">${t.name}</span>
       <span class="template-desc">${t.desc}</span>
       <span class="template-workouts">${t.workouts.map(w => `<span>${w.name} · ${w.exercises.length}</span>`).join('')}</span>
+      ${preview ? t.workouts.map(w => `<span class="template-ex"><b>${w.name}:</b> ${w.exercises.join(', ')}</span>`).join('') : ''}
     </button>`).join('')}</div>`;
 }
 
@@ -1009,7 +1071,7 @@ function askWorkoutName() {
 
 // Lista de treinos prontos: dá para marcar mais de um e criar todos juntos.
 function openTemplates() {
-  document.getElementById('templatesList').innerHTML = templatesHtml();
+  document.getElementById('templatesList').innerHTML = templatesHtml({ preview: true });
   updateTemplatesCreate();
   document.getElementById('templatesModal').classList.add('visible');
 }
@@ -1171,7 +1233,9 @@ function bindPlanEditor() {
   document.getElementById('editPlanBtn').addEventListener('click', () => openPlanEditor(currentDay));
   document.getElementById('closePlan').addEventListener('click', () => modal.classList.remove('visible'));
 
+  enablePlanRowDrag(content);
   content.addEventListener('click', async (e) => {
+    if (rowDrag.justDropped) return;
     const tab = e.target.closest('[data-plan-day]');
     if (tab) { planEditDay = tab.dataset.planDay; planSwap = null; renderPlanEditor(); return; }
     if (e.target.closest('[data-plan-new]')) {
@@ -1421,6 +1485,8 @@ function init() {
   bindDayDetailModal();
   bindPlanEditor();
   bindTemplates();
+  refreshBackupWarn();
+  document.getElementById('backupWarn').addEventListener('click', () => document.getElementById('configBtn').click());
   enablePillDrag(daySelectorsContainer);
   bindExerciseConfig();
   initBackNav();
@@ -1580,8 +1646,20 @@ function enablePillDrag(row) {
     pillDrag.justDropped = true;
     setTimeout(() => { pillDrag.justDropped = false; }, 50);
     if (dropDay) {
-      renderDaySelectors();
-      confirmDeleteWorkout(dropDay).then(ok => { if (ok) applyPlanChange(); });
+      // Soltar na lixeira já é o gesto de apagar: apaga na hora, com "Desfazer".
+      const snap = workoutSnapshot(dropDay);
+      const name = dayLabel(dropDay);
+      deleteWorkout(dropDay, workoutHasHistory(dropDay));
+      if (currentDay === dropDay) selectDay(null);
+      applyPlanChange();
+      showToast('Treino apagado', `${name} saiu da lista.`, {
+        label: 'Desfazer',
+        run: () => {
+          restoreWorkout(snap);
+          selectDay(snap.id);
+          applyPlanChange();
+        }
+      });
       return;
     }
     if (order.join() !== activeDays().join()) {
@@ -1594,6 +1672,69 @@ function enablePillDrag(row) {
   row.addEventListener('pointerup', finish);
   document.addEventListener('pointerup', e => { if (pillDrag.active && !row.contains(e.target)) finish(); });
   row.addEventListener('pointercancel', () => { if (pillDrag.active) finish(); else reset(); });
+}
+
+// Editor do treino: segurar um exercício e arrastar para cima ou para baixo muda
+// a ordem (as setas continuam). Mesmo toque longo das pílulas.
+const rowDrag = { timer: null, row: null, startY: 0, active: false, justDropped: false };
+
+function enablePlanRowDrag(content) {
+  const reset = () => {
+    clearTimeout(rowDrag.timer);
+    if (rowDrag.row) rowDrag.row.classList.remove('dragging');
+    content.classList.remove('reordering');
+    Object.assign(rowDrag, { timer: null, row: null, active: false });
+  };
+  content.addEventListener('pointerdown', e => {
+    const row = e.target.closest('.plan-row[data-idx]');
+    if (!row || e.button > 0 || e.target.closest('.plan-tools')) return;
+    reset();
+    Object.assign(rowDrag, { row, startY: e.clientY, startX: e.clientX });
+    rowDrag.timer = setTimeout(() => {
+      rowDrag.active = true;
+      row.classList.add('dragging');
+      content.classList.add('reordering');
+      if (navigator.vibrate) navigator.vibrate(15);
+    }, PILL_HOLD_MS);
+  });
+  content.addEventListener('pointermove', e => {
+    if (!rowDrag.row) return;
+    if (!rowDrag.active) {
+      if (Math.hypot(e.clientX - rowDrag.startX, e.clientY - rowDrag.startY) > 8) reset();
+      return;
+    }
+    const box = content.getBoundingClientRect();
+    if (e.clientY < box.top + 50) content.scrollTop -= 12;
+    else if (e.clientY > box.bottom - 50) content.scrollTop += 12;
+    for (const other of rowDrag.row.parentElement.querySelectorAll('.plan-row[data-idx]')) {
+      if (other === rowDrag.row) continue;
+      const r = other.getBoundingClientRect();
+      if (e.clientY < r.top || e.clientY > r.bottom) continue;
+      const before = e.clientY < r.top + r.height / 2;
+      other.parentElement.insertBefore(rowDrag.row, before ? other : other.nextSibling);
+      break;
+    }
+  });
+  content.addEventListener('touchmove', e => { if (rowDrag.active) e.preventDefault(); }, { passive: false });
+  content.addEventListener('contextmenu', e => { if (rowDrag.row) e.preventDefault(); });
+  const finish = () => {
+    if (!rowDrag.active) { reset(); return; }
+    const rows = [...rowDrag.row.parentElement.querySelectorAll('.plan-row[data-idx]')];
+    reset();
+    rowDrag.justDropped = true;
+    setTimeout(() => { rowDrag.justDropped = false; }, 50);
+    const plan = workoutData[planEditDay];
+    if (!plan) return;
+    const order = rows.map(r => plan.exercises[Number(r.dataset.idx)]);
+    if (order.join('|') !== plan.exercises.join('|')) {
+      plan.exercises = order;
+      applyPlanChange();
+    } else {
+      renderPlanEditor();
+    }
+  };
+  content.addEventListener('pointerup', finish);
+  content.addEventListener('pointercancel', finish);
 }
 
 function renderDaySelectors() {
@@ -1827,7 +1968,7 @@ function buildExerciseCardHTML(day, exercise) {
   for (let i = 0; i < dotCount; i++) {
     const filled = setsCompleted.includes(i);
     dotsHtml += filled
-      ? `<button type="button" class="set-dot filled" data-set-index="${i}" aria-label="Editar série ${i + 1}">${setDotContent(entries.get(i), dotCount, type)}</button>`
+      ? `<button type="button" class="set-dot filled ${entries.get(i) && entries.get(i).warmup ? 'warmup' : ''}" data-set-index="${i}" aria-label="Editar série ${i + 1}${entries.get(i) && entries.get(i).warmup ? ' (aquecimento)' : ''}">${setDotContent(entries.get(i), dotCount, type)}</button>`
       : `<button type="button" class="set-dot" data-set-index="${i}" aria-label="Registrar série ${i + 1}">${i + 1}</button>`;
   }
   // Previstas feitas: o botão vira "Série extra" (antes travava em "Séries concluídas").
@@ -1868,6 +2009,7 @@ function buildExerciseCardHTML(day, exercise) {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M12 5v14M5 12h14"/></svg>
                 ${type === 'load' ? 'Ajustes de máquina' : 'Anotação'}
               </button>
+              ${getSetsCompleted(day, exercise).length ? '' : `<button type="button" class="skip-btn" id="swap-${id}">Trocar</button>`}
               ${isDone ? '' : `<button type="button" class="skip-btn" id="skip-${id}">Pular hoje</button>`}
             </div>
             <div class="notes-row ${notesVisibleClass}" id="notes-container-${id}">
@@ -1965,12 +2107,15 @@ function setCardUnit(id, unit) {
 
 // Corrige carga/reps de uma série já feita hoje. Se for a última série
 // registrada, os campos do card também passam a mostrar o valor corrigido.
-function updateLoggedSet(day, exercise, setIndex, weight, reps, unit) {
+function updateLoggedSet(day, exercise, setIndex, weight, reps, unit, warmup = false) {
   const date = sessionDateFor(day);
   const history = loadHistory(exercise);
   const idx = history.findIndex(h => h.date === date && h.setIndex === setIndex && entryInDay(h, day));
-  if (idx >= 0) history[idx] = { ...history[idx], weight, reps };
-  else history.push({ date, day, weight, reps, setIndex, notes: '', unit });
+  const { warmup: _old, ...base } = idx >= 0 ? history[idx] : { date, day, setIndex, notes: '', unit };
+  const entry = { ...base, weight, reps };
+  if (warmup) entry.warmup = true;
+  if (idx >= 0) history[idx] = entry;
+  else history.push(entry);
   saveHistory(exercise, history);
   const lastIndex = Math.max(...getSetsCompleted(day, exercise));
   if (setIndex === lastIndex) {
@@ -1992,14 +2137,15 @@ function openLoggedSetEditor(day, exercise, setIndex) {
     fields: type === 'load'
       ? [{ key: 'weight', label: `Carga (${unitLabel(unit)})`, value: entry ? entry.weight : '', inputmode: 'decimal' }, repsField]
       : [repsField],
-    onSave: ({ weight = '0', reps }) => {
+    toggle: type === 'time' ? null : { label: 'Série de aquecimento (não conta para recorde nem volume)', checked: !!(entry && entry.warmup) },
+    onSave: ({ weight = '0', reps, toggle }) => {
       const w = parseNum(weight);
       const r = Math.round(parseNum(reps));
       // Carga 0 vale (peso do corpo), igual ao registrar — antes a série com
       // 0 kg não podia ser corrigida.
       if (String(weight).trim() === '' || w < 0) return 'weight';
       if (!(r > 0)) return 'reps';
-      updateLoggedSet(day, exercise, setIndex, w, r, unit);
+      updateLoggedSet(day, exercise, setIndex, w, r, unit, toggle);
     },
     onDelete: () => toggleSet(day, exercise, setIndex)
   });
@@ -2069,6 +2215,29 @@ function bindExerciseCardEvents(day, exercise) {
       trySync();
     });
   }
+  // Aparelho ocupado: troca por outro da mesma parte do músculo (ou do mesmo
+  // grupo). A troca fica no treino, igual ao "Trocar" do editor; o histórico do
+  // antigo continua guardado.
+  const swapBtn = card.querySelector(`#swap-${id}`);
+  if (swapBtn) {
+    swapBtn.addEventListener('click', () => {
+      const info = db[exercise] || {};
+      const part = (MUSCLE_PARTS[info.cat] || []).find(p => p.ex.includes(exercise));
+      openCatalog({
+        pickFor: day,
+        title: `Trocar ${exercise}`,
+        group: info.custom ? 'Todos' : info.cat || 'Todos',
+        part: part ? part.id : null,
+        onPick: ([picked]) => {
+          if (!picked || picked === exercise) return;
+          planSwap = exercise;
+          addToPlan(day, picked);
+          applyPlanChange();
+          showToast('Exercício trocado', `${picked} no lugar de ${exercise}. Para voltar, toque em Trocar de novo.`);
+        }
+      });
+    });
+  }
   const skipBtn = card.querySelector(`#skip-${id}`);
   if (skipBtn) {
     skipBtn.addEventListener('click', async () => {
@@ -2120,7 +2289,7 @@ function bindExerciseCardEvents(day, exercise) {
     markSessionStarted(day);
     const notesVal = document.getElementById(`notes-${id}`).value;
     const sessionDate = sessionDateFor(day);
-    const historyBefore = loadHistory(exercise).filter(h => !(h.date === sessionDate && h.setIndex === thisSetIndex && entryInDay(h, day)));
+    const historyBefore = workSets(loadHistory(exercise)).filter(h => !(h.date === sessionDate && h.setIndex === thisSetIndex && entryInDay(h, day)));
     saveProgressData(day, exercise, w, r, notesVal, thisSetIndex, unit);
     maybeShowSetFeedback(exercise, historyBefore, parseNum(w), parseNum(r), unit, sessionDate);
     expandedExerciseId = id;
@@ -2718,7 +2887,7 @@ const EVO_SESSIONS_VISIBLE = 4;
 function renderEvolutionContent(exercise) {
   const content = document.getElementById('evoContent');
   if (!content) return;
-  const fullHistory = loadHistory(exercise);
+  const fullHistory = workSets(loadHistory(exercise));
   const unitsAvailable = [...new Set(fullHistory.map(h => h.unit || 'kg'))];
   // Se o exercício tem registros em mais de uma unidade (ex: trocou de kg pra
   // placas), mostra o seletor e mantém a comparação de PR/gráfico só dentro
@@ -2914,8 +3083,8 @@ function renderEvolutionContent(exercise) {
 // (sem multi, o toque já escolhe). onConfigure: toque num exercício que já está no treino.
 let catalogState = { pickFor: null, onPick: null, group: 'Todos', multi: false, selected: [], onConfigure: null };
 
-function openCatalog({ pickFor = null, title = 'Catálogo', onPick = null, multi = false, onConfigure = null } = {}) {
-  catalogState = { pickFor, onPick, group: 'Todos', part: null, multi, selected: [], onConfigure };
+function openCatalog({ pickFor = null, title = 'Catálogo', onPick = null, multi = false, onConfigure = null, group = 'Todos', part = null } = {}) {
+  catalogState = { pickFor, onPick, group, part, multi, selected: [], onConfigure };
   document.getElementById('catalogTitle').textContent = title;
   renderCatalogTab();
   catalogModal.classList.add('visible');
@@ -2929,7 +3098,7 @@ function renderCatalogTab() {
   const { pickFor } = catalogState;
   const inWorkout = new Set(pickFor && workoutData[pickFor] ? workoutData[pickFor].exercises : []);
   const grouped = {};
-  Object.keys(db).forEach(ex => { (grouped[catalogGroupOf(ex)] = grouped[catalogGroupOf(ex)] || []).push(ex); });
+  Object.keys(db).filter(ex => !HIDDEN_IN_CATALOG.has(ex) || inWorkout.has(ex)).forEach(ex => { (grouped[catalogGroupOf(ex)] = grouped[catalogGroupOf(ex)] || []).push(ex); });
   const groups = [...CATALOG_GROUPS, 'Meus', ...Object.keys(grouped)].filter((g, i, all) => grouped[g] && all.indexOf(g) === i);
   const chips = ['Todos', ...groups, ONE_HAND.id].map(g => `<button type="button" class="catalog-chip ${g === catalogState.group ? 'active' : ''}" data-catalog-group="${g}">${g === 'Meus' ? 'Criados por você' : g === ONE_HAND.id ? ONE_HAND.name : g}</button>`).join('');
   const chevron = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>';
@@ -2945,7 +3114,7 @@ function renderCatalogTab() {
       : configurable ? `Configurar ${value}, já está no treino`
       : added ? `${value}, já está no treino` : `Adicionar ${value}`;
     return `
-      <div class="catalog-item ${added ? 'added' : ''} ${configurable ? 'configurable' : ''}" data-ex="${value}" data-name="${searchKey(ex)}" role="button" tabindex="0" aria-label="${label}"${pickFor && !added && catalogState.multi ? ' aria-pressed="false"' : ''}>
+      <div class="catalog-item ${added ? 'added' : ''} ${configurable ? 'configurable' : ''}" data-ex="${value}" data-name="${searchKey(ex)} ${searchAliases(ex)}" role="button" tabindex="0" aria-label="${label}"${pickFor && !added && catalogState.multi ? ' aria-pressed="false"' : ''}>
         ${thumbHtml(db[ex], ex, pickFor ? `data-guide="${value}"` : '', { small: true, interactive: !!pickFor })}
         <span class="catalog-item-name">${ex}${tag ? ` <small class="type-tag">${tag}</small>` : ''}</span>
         ${side}
@@ -3115,6 +3284,9 @@ function renderCategorizedStats() {
   statsBody.innerHTML = html;
 }
 
+// Músculo que já foi treinado e está parado há tantos dias aparece em destaque.
+const STALE_DAYS = 10;
+
 function calculateWeeklyVolume() {
   const allMuscles = ["Peito", "Costas", "Quadríceps", "Posterior de Coxa", "Ombro Anterior", "Ombro Lateral", "Tríceps", "Bíceps", "Glúteo", "Adutores", "Panturrilha", "Abdômen"];
   const weekStart = getWeekStart(todayString(), volumeWeekOffset);
@@ -3124,10 +3296,16 @@ function calculateWeeklyVolume() {
   // Conta pelo histórico, a mesma fonte do calendário (antes usava as marcas
   // "series:", que podiam não bater com o que o calendário mostrava).
   const group = m => VOLUME_GROUP[m] || m;
+  // Último dia em que cada músculo foi o principal de algum exercício (para o
+  // "parado há X dias").
+  const lastDate = {};
   allKnownExercises().forEach(ex => {
     const info = db[ex];
     if (!info) return;
-    const numSets = loadHistory(ex).filter(h => h.date >= weekStart && h.date <= weekEnd).length;
+    const history = workSets(loadHistory(ex));
+    const prim0 = group(info.prim);
+    history.forEach(h => { if (!lastDate[prim0] || h.date > lastDate[prim0]) lastDate[prim0] = h.date; });
+    const numSets = history.filter(h => h.date >= weekStart && h.date <= weekEnd).length;
     if (numSets === 0) return;
     const prim = group(info.prim);
     if (vol[prim] !== undefined) vol[prim] += numSets;
@@ -3157,7 +3335,14 @@ function calculateWeeklyVolume() {
     else if (count >= 12) levelByName[m] = 'primary';
     else if (count > 0) levelByName[m] = 'secondary';
   });
-  let html = navHtml + `<div class="vol-map">${bodyMapHtml(regionLevels(levelByName), { fit: false })}</div>`;
+  const today = todayString();
+  const daysSince = m => lastDate[m] ? Math.round((new Date(today + 'T12:00') - new Date(lastDate[m] + 'T12:00')) / 86400000) : null;
+  const stale = allMuscles.filter(m => daysSince(m) >= STALE_DAYS).sort((a, b) => daysSince(b) - daysSince(a));
+  let html = navHtml;
+  if (isCurrentWeek && stale.length) {
+    html += `<div class="vol-stale"><strong>Parados há ${STALE_DAYS} dias ou mais</strong>${stale.map(m => `<span>${m}: ${daysSince(m)} dias</span>`).join('')}</div>`;
+  }
+  html += `<div class="vol-map">${bodyMapHtml(regionLevels(levelByName), { fit: false })}</div>`;
   html += '<p style="font-size:12px; color:var(--text-dim); margin-bottom:16px;">Séries na semana selecionada. <strong>Meta: 12 a 20 séries.</strong></p>';
   allMuscles.forEach(m => {
     const count = vol[m];
@@ -3175,7 +3360,7 @@ function calculateWeeklyVolume() {
             <span class="vol-count" style="color:${color}">${count} <span style="font-size:11px; font-weight:400; color:var(--text-faint)">séries</span></span>
           </div>
           <div class="vol-track"><div class="vol-fill" style="width:${pct}%; background:${color}"></div></div>
-          <div class="vol-status" style="color:${color}">${status}</div>
+          <div class="vol-status" style="color:${color}">${status}${count === 0 && daysSince(m) !== null ? ` · último há ${daysSince(m)} dias` : ''}</div>
         </div>
       </div>`;
   });
@@ -3414,12 +3599,23 @@ window.showExerciseGuide = function (exercise) {
   modal.classList.add('visible');
 };
 
-window.showToast = function (title, text) {
+// action (opcional): { label, run } vira um botão no aviso (ex.: Desfazer), que
+// fica mais tempo na tela.
+window.showToast = function (title, text, action = null) {
   const toast = document.getElementById('toastNotification');
   toast.innerHTML = `<strong style="color: var(--accent); font-size: 14px;">${title}</strong><br><span style="font-size: 12px; color: var(--text-dim); margin-top: 4px; display: inline-block;">${text}</span>`;
+  toast.classList.toggle('has-action', !!action);
+  if (action) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = action.label;
+    btn.onclick = () => { toast.classList.remove('show'); clearTimeout(window._toastTimeout); action.run(); };
+    toast.appendChild(btn);
+  }
   toast.classList.add('show');
   clearTimeout(window._toastTimeout);
-  window._toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, 4000);
+  window._toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, action ? 7000 : 4000);
 };
 
 function bindInfoModal() {

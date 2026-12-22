@@ -13,7 +13,21 @@ const firebaseConfig = {
 };
 
 let firestorePromise = null;
+// Nuvem de mentira, em memória, para o teste de ponta a ponta exercitar backup,
+// queda de internet e restauração (store = { docs: Map, fail: boolean }).
+function fakeFirestore(store) {
+  const check = () => { if (store.fail) throw new Error('Sem rede (teste)'); };
+  return {
+    db: null,
+    doc: (_db, col, id) => `${col}/${id}`,
+    setDoc: async (path, payload) => { check(); store.docs.set(path, payload); },
+    getDoc: async path => { check(); const v = store.docs.get(path); return { exists: () => !!v, data: () => v }; },
+    Bytes: { fromUint8Array: u => ({ toUint8Array: () => u }) }
+  };
+}
+
 function loadFirestore() {
+  if (self.TREINO_FAKE_CLOUD) return Promise.resolve(fakeFirestore(self.TREINO_FAKE_CLOUD));
   // Servidor de teste (.claude/serve.js ... test): sem nuvem, para os testes não
   // gravarem backups de mentira no Firestore.
   if (self.TREINO_NO_CLOUD) return Promise.reject(new Error('Nuvem desligada (teste)'));
@@ -66,7 +80,7 @@ export function setSyncId(newId) {
 export let lastSyncAt = Number(localStorage.getItem('lastSyncAt')) || null;
 
 // Chaves que só fazem sentido neste aparelho (não vão para o backup).
-const DEVICE_ONLY_KEYS = new Set(['sync:pending']);
+const DEVICE_ONLY_KEYS = new Set(['sync:pending', 'sync:failingSince']);
 
 // Cópia de todo o localStorage, usada no backup da nuvem e no arquivo.
 export function snapshotLocalData() {
@@ -240,6 +254,16 @@ export function deleteWorkout(id, hasHistory) {
     delete workoutData[id];
     days.splice(days.indexOf(id), 1);
   }
+  savePlan();
+}
+
+// Desfazer o apagar: devolve o treino como estava e na mesma posição.
+export function workoutSnapshot(id) {
+  return workoutData[id] ? { id, data: JSON.parse(JSON.stringify(workoutData[id])), index: days.indexOf(id) } : null;
+}
+export function restoreWorkout({ id, data, index }) {
+  workoutData[id] = data;
+  if (!days.includes(id)) days.splice(Math.min(index, days.length), 0, id);
   savePlan();
 }
 

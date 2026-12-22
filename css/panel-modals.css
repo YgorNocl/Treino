@@ -640,3 +640,59 @@ body:has(.rest-overlay.visible) .toast-notification.show { bottom: calc(208px + 
 .templates-content .template-card.selected::after { content: '✓'; position: absolute; top: 12px; right: 14px; color: var(--accent); font-weight: 800; }
 .templates-create { width: 100%; margin-top: 14px; position: sticky; bottom: 0; }
 .templates-create:disabled { opacity: 0.5; }
+
+/* ---------- v3.6: aviso de backup na tela inicial ---------- */
+.backup-warn { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--danger); background: rgba(255, 90, 95, 0.1); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.backup-warn[hidden] { display: none; }
+.backup-warn svg { color: var(--danger); flex-shrink: 0; }
+
+/* ---------- v3.6: músculos parados no volume semanal ---------- */
+.vol-stale { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 176, 32, 0.5); background: rgba(255, 176, 32, 0.08); font-size: 12.5px; color: var(--text); }
+.vol-stale strong { width: 100%; font-size: 13px; color: var(--warning); }
+.vol-stale span { font-family: var(--font-mono); }
+
+/* ---------- v3.6: altura, IMC, cintura/altura e média do peso ---------- */
+.body-height { margin: 0 0 14px; padding: 14px; border-radius: 14px; border: 1px solid var(--card-border); background: rgba(0, 0, 0, 0.2); }
+.body-height > label { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.body-height .body-input-row { max-width: 140px; }
+.body-ratios { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.body-ratios:empty { display: none; }
+.body-ratio { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--card-border); font-size: 11px; color: var(--text-dim); }
+.body-ratio b { font-family: var(--font-mono); font-size: 18px; color: var(--text); }
+.body-ratio.main { flex: 1; min-width: 170px; border-color: rgba(var(--accent-rgb), 0.5); }
+.body-ratio.main b { color: var(--accent); font-size: 22px; }
+.body-ratio small { font-size: 11px; color: var(--text-dim); }
+.chart-note { margin: 4px 6px 2px; font-size: 11px; color: var(--text-faint); }
+
+/* ---------- v3.6: série de aquecimento ---------- */
+.set-edit-toggle { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; font-size: 13px; color: var(--text-dim); cursor: pointer; }
+.set-edit-toggle input { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; }
+.set-dot.filled.warmup { background: transparent; border-style: dashed; color: var(--text-dim); }
+
+/* ---------- v3.6: arrastar exercícios no editor ---------- */
+.reordering .plan-row:not(.dragging) { opacity: 0.6; }
+.plan-row.dragging { transform: scale(1.02); border-style: dashed; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); position: relative; z-index: 2; }
+.plan-row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* ---------- v3.6: aviso com Desfazer ---------- */
+.toast-notification.has-action { pointer-events: auto; }
+.toast-action { display: block; margin: 10px auto 0; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+/* ---------- v3.6: prévia dos treinos prontos ---------- */
+.template-ex { display: block; margin-top: 8px; font-size: 11.5px; line-height: 1.5; color: var(--text-dim); text-align: left; }
+.template-ex b { color: var(--text); font-weight: 600; }
+
+/* ---------- v3.6: fotos de progresso ---------- */
+#bodyPhotos { margin-top: 16px; }
+.photo-note { font-size: 12px; color: var(--text-faint); margin: -4px 0 10px; }
+.photo-poses { display: flex; gap: 8px; margin-bottom: 10px; }
+.photo-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.photo-pick select { padding: 8px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+.photo-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.photo-compare:has(> :only-child) { grid-template-columns: 1fr; }
+.photo-slot { margin: 0; border-radius: 12px; overflow: hidden; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--card-border); }
+.photo-slot img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.photo-slot figcaption { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; font-size: 11px; color: var(--text-dim); }
+.photo-slot.empty { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; text-align: center; font-size: 12px; color: var(--text-faint); }
+.photo-del { border: none; background: none; color: var(--danger); font: inherit; font-size: 11px; cursor: pointer; padding: 0; }
+.photo-add { display: block; width: 100%; margin-top: 10px; text-align: center; cursor: pointer; }

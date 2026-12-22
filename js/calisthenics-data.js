@@ -555,9 +555,9 @@ const BASE_SKILLS = [
     area: 'mobilidade',
     emoji: '🦵',
     name: 'Mobilidade de Quadril',
-    alias: 'Amplitude para agachar e sentar no chão',
+    alias: 'Amplitude para sentar no chão e dar passadas',
     level: 'iniciante',
-    summary: 'Movimentos ativos para destravar o quadril em todas as direções, melhorando agachamento, passada e conforto para sentar no chão.',
+    summary: 'Movimentos ativos para destravar o quadril em todas as direções, melhorando passada, leg press e conforto para sentar no chão.',
     prereq: 'Se algum joelho incomodar, use um travesseiro ou toalha dobrada embaixo dele como apoio.',
     steps: [
       {
@@ -574,19 +574,20 @@ const BASE_SKILLS = [
         tip: 'Cobre rotação interna e externa do quadril ao mesmo tempo. O importante é o giro controlado, não a velocidade.'
       },
       {
-        id: 'deep-squat-rock',
-        img: 'Bodyweight_Squat',
+        // Versão 3.6: entrou no lugar do "Agachamento Profundo com Balanço" (sem agachamento).
+        id: 'butterfly-stretch',
+        img: 'Butterfly',
         frames: [0, 1],
-        name: 'Agachamento Profundo com Balanço',
-        alias: 'Deep squat rock',
+        name: 'Borboleta Sentado',
+        alias: 'Abertura de quadril',
         mode: 'time',
         goal: { sets: 2, value: 30 },
         cues: [
-          'Agache o mais fundo que conseguir, pés na largura dos ombros.',
-          'Use os cotovelos para empurrar levemente os joelhos para fora.',
-          'Balance o peso de um lado para o outro, mantendo os calcanhares no chão.'
+          'Sente no chão com as solas dos pés juntas e os joelhos caídos para os lados.',
+          'Segure os pés, coluna reta, e incline o tronco um pouco à frente.',
+          'Deixe os joelhos descerem devagar, sem forçar com as mãos.'
         ],
-        tip: 'Se o calcanhar levantar, apoie-o sobre um livro ou peso no início até ganhar amplitude de tornozelo e quadril.'
+        tip: 'Quanto mais perto do quadril ficam os pés, mais forte é o alongamento. Comece com os pés mais longe.'
       },
       {
         id: 'world-greatest-stretch',
@@ -629,7 +630,7 @@ const BASE_SKILLS = [
     name: 'Mobilidade de Posterior e Tornozelo',
     alias: 'Cadeia posterior e base de apoio',
     level: 'iniciante',
-    summary: 'Ganha amplitude de posterior de coxa e tornozelo, essencial para agachamento profundo, L-sit e aterrissagem de saltos com segurança.',
+    summary: 'Ganha amplitude de posterior de coxa e tornozelo, essencial para stiff, L-sit e aterrissagem de saltos com segurança.',
     prereq: 'Vá até sentir tensão leve, nunca dor aguda atrás do joelho ou na panturrilha.',
     steps: [
       {
@@ -643,7 +644,7 @@ const BASE_SKILLS = [
           'Leve o joelho da frente para além da ponta do pé, sem levantar o calcanhar do chão.',
           'Volte e repita, depois troque de lado.'
         ],
-        tip: 'Tornozelo travado atrapalha o agachamento profundo e a aterrissagem em saltos. Poucos minutos por dia já fazem diferença.'
+        tip: 'Tornozelo travado atrapalha a panturrilha, o leg press fundo e a aterrissagem em saltos. Poucos minutos por dia já fazem diferença.'
       },
       {
         id: 'standing-hamstring-sweep',
@@ -686,7 +687,7 @@ const BASE_SKILLS = [
           'Mantenha o calcanhar de trás no chão e o pé apontando para a frente.',
           'Incline o corpo em direção à parede até sentir o alongamento na panturrilha, depois troque de lado.'
         ],
-        tip: 'Panturrilha curta é uma das causas mais comuns de calcanhar subir no agachamento profundo.'
+        tip: 'Panturrilha curta é uma das causas mais comuns de calcanhar subir quando você desce fundo (leg press, panturrilha).'
       }
     ]
   }
@@ -723,7 +724,7 @@ const MOBI_DAYS = [
       ['ankle-rock-knee'],
       ['hip-90-90-flow'],
       ['world-greatest-stretch'],
-      ['deep-squat-rock'],
+      ['butterfly-stretch'],
       ['toe-touch-active', { sets: 2, value: 30 }]
     ]
   }

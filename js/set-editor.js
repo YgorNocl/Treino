@@ -17,18 +17,20 @@ function close() {
   current = null;
 }
 
-// fields: [{ key, label, value, inputmode }]
+// fields: [{ key, label, value, inputmode }]; toggle (opcional): { label, checked },
+// devolvido em values.toggle.
 // onSave(values) -> false (ou a key do campo errado) mantém a folha aberta e
 // marca o campo em vermelho — antes o toque em Salvar simplesmente não fazia nada.
-export function openSetEditor({ title, subtitle, fields, onSave, onDelete }) {
-  current = { fields, onSave, onDelete };
+export function openSetEditor({ title, subtitle, fields, onSave, onDelete, toggle = null }) {
+  current = { fields, onSave, onDelete, toggle };
   titleEl.innerText = title;
   subEl.innerText = subtitle || '';
   fieldsEl.innerHTML = fields.map(f => `
     <div class="input-group">
       <label for="setEdit-${f.key}">${f.label}</label>
       <input type="number" inputmode="${f.inputmode || 'decimal'}" id="setEdit-${f.key}" value="${f.value ?? ''}">
-    </div>`).join('');
+    </div>`).join('') + (toggle ? `
+    <label class="set-edit-toggle"><input type="checkbox" id="setEditToggle" ${toggle.checked ? 'checked' : ''}> ${toggle.label}</label>` : '');
   modal.classList.add('visible');
 }
 
@@ -48,6 +50,7 @@ saveBtn.addEventListener('click', () => {
   if (!current) return;
   const values = {};
   current.fields.forEach(f => { values[f.key] = document.getElementById(`setEdit-${f.key}`).value; });
+  if (current.toggle) values.toggle = document.getElementById('setEditToggle').checked;
   const result = current.onSave(values);
   if (result === false) return markInvalid(current.fields.map(f => f.key));
   if (typeof result === 'string') return markInvalid([result]);

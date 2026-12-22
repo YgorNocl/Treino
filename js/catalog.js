@@ -344,6 +344,10 @@ export const MUSCLE_PARTS = {
   ]
 };
 
+// Agachamentos não aparecem no catálogo (só para quem já tem no treino). Ficam
+// no CATALOG para o histórico antigo continuar com foto e músculos.
+export const HIDDEN_IN_CATALOG = new Set(['Agachamento Hack', 'Agachamento Livre', 'Agachamento no Smith', 'Agachamento Goblet', 'Agachamento Búlgaro']);
+
 // Exercícios de parte superior para quem treina com uma mão: um braço por vez.
 // Aparecem no catálogo em "Uma mão".
 export const ONE_HAND = {
@@ -358,3 +362,48 @@ export const ONE_HAND = {
     'Tríceps Unilateral na Polia', 'Tríceps Francês Unilateral com Halter', 'Tríceps Unilateral na Polia Baixa', 'Tríceps Coice com Halter', 'Rosca de Punho Unilateral', 'Rosca de Punho Inversa Unilateral'
   ]
 };
+
+// Apelidos para a busca do catálogo: nome da academia, nome em inglês ou o
+// nome da máquina. Se o nome do exercício tem a palavra da esquerda, a busca
+// também acha pelas da direita (ex.: "hip thrust" acha Elevação Pélvica).
+const SEARCH_ALIASES = [
+  ['polia', 'cabo cross crossover pulley'],
+  ['crossover', 'cross polia cabo'],
+  ['pulley', 'polia cabo'],
+  ['puxada', 'pulldown puxador pulley'],
+  ['pulldown', 'puxada puxador'],
+  ['remada', 'row'],
+  ['supino', 'press chest press'],
+  ['crucifixo', 'fly voador peck deck'],
+  ['voador', 'crucifixo fly peck deck'],
+  ['desenvolvimento', 'shoulder press militar'],
+  ['elevacao lateral', 'lateral raise'],
+  ['elevacao frontal', 'front raise'],
+  ['crucifixo inverso', 'reverse fly posterior'],
+  ['rosca', 'curl'],
+  ['triceps', 'tricep'],
+  ['frances', 'overhead'],
+  ['testa', 'skull crusher'],
+  ['leg press', 'legpress'],
+  ['extensora', 'quadriceps'],
+  ['flexora', 'posterior leg curl'],
+  ['panturrilha', 'gemeos calf'],
+  ['elevacao pelvica', 'hip thrust'],
+  ['ponte', 'glute bridge'],
+  ['stiff', 'rdl terra romeno'],
+  ['abdominal', 'abdomen abs'],
+  ['abdutora', 'abducao gluteo medio'],
+  ['adutora', 'aducao'],
+  ['encolhimento', 'shrug trapezio'],
+  ['barra fixa', 'pull up chin up'],
+  ['articulad', 'hammer maquina'],
+  ['maquina', 'aparelho'],
+  ['unilateral', 'um braco uma mao'],
+  ['mergulho', 'paralelas dips'],
+  ['face pull', 'puxada para o rosto']
+];
+const plain = text => String(text).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+export function searchAliases(name) {
+  const key = plain(name);
+  return SEARCH_ALIASES.filter(([word]) => key.includes(word)).map(([, extra]) => extra).join(' ');
+}

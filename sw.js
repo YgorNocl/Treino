@@ -37,6 +37,7 @@ const APP_SHELL = [
   './js/sheet-drag.js',
   './js/share-card.js',
   './js/set-editor.js',
+  './js/photos.js',
   './js/dialog.js',
   './js/back-nav.js',
   './js/summary.js',
