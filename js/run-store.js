@@ -109,7 +109,7 @@ export const PACE_MIN_KM = 1;
 export function records(list = loadRuns()) {
   if (list.length === 0) return null;
   const longest = list.reduce((best, r) => (r.km > best.km ? r : best));
-  const paced = list.filter(r => r.km >= PACE_MIN_KM);
+  const paced = list.filter(r => r.km >= PACE_MIN_KM && r.s > 0);
   const fastest = paced.length ? paced.reduce((best, r) => (paceOf(r) < paceOf(best) ? r : best)) : null;
   return { longest, fastest };
 }

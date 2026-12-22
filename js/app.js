@@ -68,6 +68,7 @@ const sheetBackdrop = document.getElementById('sheetBackdrop');
 const statsBody = document.getElementById('statsBody');
 const evolutionBody = document.getElementById('evolutionBody');
 const volumeBody = document.getElementById('volumeBody');
+const recordsBody = document.getElementById('recordsBody');
 const headerTitle = document.getElementById('headerTitle');
 const headerSubtitle = document.getElementById('headerSubtitle');
 const catalogModal = document.getElementById('catalogModal');
@@ -142,7 +143,23 @@ function updateHeaderTitle() {
   const weekStart = getWeekStart(todayString());
   let count = 0;
   getLoggedWorkoutsByDate().forEach((_, date) => { if (date >= weekStart) count += 1; });
-  headerSubtitle.innerText = `${count} treino${count !== 1 ? 's' : ''} nesta semana`;
+  const goal = Number(localStorage.getItem(GOAL_KEY)) || 0;
+  headerSubtitle.innerText = goal
+    ? `${count} de ${goal} treinos nesta semana`
+    : `${count} treino${count !== 1 ? 's' : ''} nesta semana`;
+}
+
+// Meta de treinos por semana (Configurações > Meus Treinos). Só muda o subtítulo.
+const GOAL_KEY = 'weeklyGoal';
+function bindWeeklyGoal() {
+  const select = document.getElementById('weeklyGoal');
+  select.value = localStorage.getItem(GOAL_KEY) || '';
+  select.addEventListener('change', () => {
+    if (select.value) localStorage.setItem(GOAL_KEY, select.value);
+    else localStorage.removeItem(GOAL_KEY);
+    updateHeaderTitle();
+    trySync();
+  });
 }
 
 function saveCompletedDay(day) {
@@ -1486,6 +1503,7 @@ function init() {
   bindPlanEditor();
   bindTemplates();
   refreshBackupWarn();
+  bindWeeklyGoal();
   document.getElementById('backupWarn').addEventListener('click', () => document.getElementById('configBtn').click());
   enablePillDrag(daySelectorsContainer);
   bindExerciseConfig();
@@ -2356,6 +2374,7 @@ function bindStatsSheet() {
     renderEvolutionTab();
     volumeWeekOffset = 0;
     calculateWeeklyVolume();
+    renderRecords();
     statsSheet.classList.add('visible');
     sheetBackdrop.classList.add('visible');
   });
@@ -2379,6 +2398,7 @@ function bindStatsSheet() {
       if(statsBody) statsBody.style.display = target === 'cargas' ? 'block' : 'none';
       if(evolutionBody) evolutionBody.style.display = target === 'evolucao' ? 'block' : 'none';
       if(volumeBody) volumeBody.style.display = target === 'volume' ? 'block' : 'none';
+      if(recordsBody) recordsBody.style.display = target === 'recordes' ? 'block' : 'none';
     });
   });
 }
@@ -2390,6 +2410,7 @@ window.openEvolutionFor = function (exercise) {
   statsSheet.querySelectorAll('.sheet-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'evolucao'));
   if (statsBody) statsBody.style.display = 'none';
   if (volumeBody) volumeBody.style.display = 'none';
+  if (recordsBody) recordsBody.style.display = 'none';
   if (evolutionBody) evolutionBody.style.display = 'block';
   renderEvolutionTab();
   const sheet = document.getElementById('statsSheet');
@@ -3282,6 +3303,24 @@ function renderCategorizedStats() {
       </div>`;
   }
   statsBody.innerHTML = html;
+}
+
+// Melhor série de cada exercício (mesma regra do aviso de recorde, sem
+// aquecimento), do recorde mais novo para o mais antigo. Tocar abre a Evolução.
+function renderRecords() {
+  const rows = [...allKnownExercises()]
+    .map(ex => ({ ex, pr: getPersonalRecord(ex) }))
+    .filter(r => r.pr)
+    .sort((a, b) => (a.pr.date < b.pr.date ? 1 : a.pr.date > b.pr.date ? -1 : 0));
+  recordsBody.innerHTML = rows.length
+    ? rows.map(({ ex, pr }) => {
+        const exEsc = ex.replace(/'/g, "\\'");
+        return `<div class="stat-row" role="button" tabindex="0" onclick="openEvolutionFor('${exEsc}')" onkeydown="if(event.key==='Enter'){openEvolutionFor('${exEsc}')}">
+          <div><div class="stat-name">${ex}</div><div class="stat-sub">${formatDateBR(pr.date)}</div></div>
+          <div class="stat-value">${setText(ex, pr, pr.unit || 'kg')}</div>
+        </div>`;
+      }).join('')
+    : emptyStateHtml('list', 'Nenhum recorde ainda', 'Seu melhor em cada exercício aparece aqui depois da primeira série.');
 }
 
 // Músculo que já foi treinado e está parado há tantos dias aparece em destaque.

@@ -6,6 +6,7 @@
 import * as runs from './run-store.js';
 import { todayString, parseNum, formatDateBR, emptyStateHtml, niceTicks, pad2 } from './utils.js';
 import { confirmDialog } from './dialog.js';
+import { openSetEditor } from './set-editor.js';
 
 const $ = id => document.getElementById(id);
 const root = $('runRoot');
@@ -96,6 +97,7 @@ function formHtml(run) {
         <label class="run-field"><span>Data</span><input type="date" id="runDate" class="notes-input" value="${run ? run.d : today}" max="${today}"></label>
         <label class="run-field grow"><span>Observação</span><input type="text" id="runNote" class="notes-input" maxlength="80" value="${run ? escapeText(run.n) : ''}" placeholder="Ex: parque, esteira..."></label>
       </div>
+      ${run ? '' : '<button type="button" class="save-btn secondary-btn run-treadmill" id="runTreadmill">Esteira: preencher por minutos e velocidade</button>'}
       <button type="button" class="save-btn" id="runSave">${run ? 'Salvar alterações' : 'Registrar corrida'}</button>
       ${run ? `<div class="set-edit-links">
         <button type="button" class="set-edit-link danger" id="runDelete">Apagar corrida</button>
@@ -189,11 +191,42 @@ function bindForm() {
     });
   });
   $('runSave').addEventListener('click', saveForm);
+  const treadmill = $('runTreadmill');
+  if (treadmill) treadmill.addEventListener('click', openTreadmill);
   const del = $('runDelete');
   if (del) del.addEventListener('click', deleteEditing);
   const cancel = $('runCancel');
   if (cancel) cancel.addEventListener('click', () => { editing = null; renderRun(); });
   showPace();
+}
+
+// Esteira: minutos e km/h viram distância e tempo no formulário (não registra
+// sozinho). O tempo entra como andando, a não ser que marque "correndo".
+function openTreadmill() {
+  openSetEditor({
+    title: 'Esteira',
+    subtitle: 'Preenche distância e tempo. Depois é só tocar em Registrar.',
+    fields: [
+      { key: 'min', label: 'Minutos', value: 20, inputmode: 'numeric' },
+      { key: 'kmh', label: 'Velocidade (km/h)', value: 6 }
+    ],
+    toggle: { label: 'Fui correndo (sem marcar, conta como andando)', checked: false },
+    onSave: ({ min, kmh, toggle }) => {
+      const minutes = parseNum(min);
+      const speed = parseNum(kmh);
+      if (!(minutes > 0 && minutes <= 300)) return 'min';
+      if (!(speed > 0 && speed <= 25)) return 'kmh';
+      $('runKm').value = Math.round(minutes / 60 * speed * 100) / 100;
+      const [on, off] = toggle ? ['runRun', 'runWalk'] : ['runWalk', 'runRun'];
+      $(`${on}Min`).value = Math.floor(minutes);
+      $(`${on}Sec`).value = pad2(Math.round((minutes % 1) * 60));
+      $(`${off}Min`).value = '';
+      $(`${off}Sec`).value = '';
+      const note = $('runNote');
+      if (!/esteira/i.test(note.value)) note.value = note.value ? `${note.value} · esteira` : 'esteira';
+      showPace();
+    }
+  });
 }
 
 let lastSaveAt = 0;
@@ -220,7 +253,7 @@ function saveForm() {
     const summary = `${fmtKm(saved.km)} km · ${fmtPace(runs.paceOf(saved))}/km · ${fmtSpeed(runs.speedOf(saved))} km/h`;
     // Recorde só quando já havia corrida para comparar.
     if (prev && saved.km > prev.longest.km) toast('🏆 Maior distância!', `${summary} (antes ${fmtKm(prev.longest.km)} km).`);
-    else if (prev && prev.fastest && saved.km >= runs.PACE_MIN_KM && runs.paceOf(saved) < runs.paceOf(prev.fastest)) toast('🏆 Melhor ritmo!', `${summary} (antes ${fmtPace(runs.paceOf(prev.fastest))}/km).`);
+    else if (prev && prev.fastest && saved.s > 0 && saved.km >= runs.PACE_MIN_KM && runs.paceOf(saved) < runs.paceOf(prev.fastest)) toast('🏆 Melhor ritmo!', `${summary} (antes ${fmtPace(runs.paceOf(prev.fastest))}/km).`);
     else toast('Corrida registrada', summary);
   }
   renderRun();

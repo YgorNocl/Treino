@@ -144,11 +144,13 @@
         <button class="sheet-tab active" data-tab="cargas">Histórico</button>
         <button class="sheet-tab" data-tab="evolucao">Evolução</button>
         <button class="sheet-tab" data-tab="volume">Volume</button>
+        <button class="sheet-tab" data-tab="recordes">Recordes</button>
     </div>
     
     <div id="statsBody" class="sheet-body accordion-container"></div>
     <div id="evolutionBody" class="sheet-body" style="display:none"></div>
     <div id="volumeBody" class="sheet-body" style="display:none"></div>
+    <div id="recordsBody" class="sheet-body" style="display:none"></div>
 </div>
 <div class="sheet-backdrop" id="sheetBackdrop"></div>
 
@@ -198,6 +200,12 @@
             <h3>Meus Treinos</h3>
             <p>Crie quantos treinos quiser, com nome e cor, e monte cada um com exercícios do catálogo. Renomear, trocar ou tirar exercícios não apaga o histórico.</p>
             <button id="editPlanBtn" class="save-btn settings-btn">Montar e editar treinos</button>
+            <label class="goal-row">Treinos por semana
+                <select id="weeklyGoal">
+                    <option value="">Sem meta</option>
+                    <option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                </select>
+            </label>
         </section>
 
         <section class="settings-card">

@@ -23,6 +23,7 @@ function close() {
 // marca o campo em vermelho — antes o toque em Salvar simplesmente não fazia nada.
 export function openSetEditor({ title, subtitle, fields, onSave, onDelete, toggle = null }) {
   current = { fields, onSave, onDelete, toggle };
+  deleteBtn.hidden = !onDelete;
   titleEl.innerText = title;
   subEl.innerText = subtitle || '';
   fieldsEl.innerHTML = fields.map(f => `
